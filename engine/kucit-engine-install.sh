@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "❌ Kucit Engine installer failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 # ==========================================================
 # Kucit Engine — Pure Native Linux Server Stack Installer
@@ -27,7 +28,8 @@ echo ""
 # Detect OS
 OS_ID="unknown"
 if [[ -r /etc/os-release ]]; then
-  OS_ID="$(grep -m1 '^ID=' /etc/os-release | cut -d= -f2 | tr -d "\"'" | tr '[:upper:]' '[:lower:]')"
+  OS_ID="$(grep -m1 '^ID=' /etc/os-release | cut -d= -f2 | tr -d "\"'" | tr '[:upper:]' '[:lower:]' || true)"
+  OS_ID="${OS_ID:-unknown}"
 fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -166,7 +168,7 @@ done
 
 # Configure safe default UFW rules (always allow SSH first!)
 if command -v ufw >/dev/null 2>&1; then
-  SSH_PORT="$(grep -E '^[[:space:]]*Port[[:space:]]+[0-9]+' /etc/ssh/sshd_config 2>/dev/null | awk '{print $2}' | tail -n1)"
+  SSH_PORT="$( (grep -hE '^[[:space:]]*Port[[:space:]]+[0-9]+' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null || true) | awk '{print $2}' | tail -n1 )"
   SSH_PORT="${SSH_PORT:-22}"
   ufw allow "${SSH_PORT}/tcp" >/dev/null 2>&1 || true
   ufw allow 80/tcp >/dev/null 2>&1 || true

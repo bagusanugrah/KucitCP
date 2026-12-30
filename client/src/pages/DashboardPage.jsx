@@ -61,15 +61,16 @@ function Gauge({ label, pct, detail, icon: Icon, color = 'brand' }) {
 }
 
 export default function DashboardPage() {
-  const { capabilities, session } = useAuth();
+  const { capabilities, session, refreshCapabilities } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (forceCaps = false) => {
     setLoading(true);
     try {
+      if (forceCaps) await refreshCapabilities();
       const res = await api.get('/api/dashboard/overview');
       setData(res);
     } catch (err) {
@@ -79,10 +80,10 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, refreshCapabilities]);
 
   useEffect(() => {
-    load();
+    load(true);
   }, [load]);
 
   const controlService = async (name, action) => {
@@ -138,7 +139,7 @@ export default function DashboardPage() {
             <Terminal className="w-4 h-4" />
             SSH Terminal
           </Link>
-          <button onClick={load} disabled={loading} className="kucit-btn-primary">
+          <button onClick={() => load(true)} disabled={loading} className="kucit-btn-primary">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh Data
           </button>

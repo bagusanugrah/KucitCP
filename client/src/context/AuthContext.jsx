@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    checkSession();
+    checkSession(true);
   }, [checkSession]);
 
   // Periodic SSH heartbeat every 30s while logged in
@@ -107,6 +107,8 @@ export function AuthProvider({ children }) {
     navigate('/login', { replace: true });
   };
 
+  const refreshCapabilities = useCallback(() => checkSession(true), [checkSession]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -118,7 +120,7 @@ export function AuthProvider({ children }) {
         connected,
         login,
         logout,
-        refreshCapabilities: () => checkSession(true),
+        refreshCapabilities,
       }}
     >
       {children}
