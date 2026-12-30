@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+website/node_modules/
+
+# Build output
+client/dist/
+website/.next/
+website/out/
+
+# Local reference clones (do not push)
+*-ref/
+
+# Local runtime & secrets
+.kucitcp/
+.env
+.env.*
+*.log
+*.pid
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
