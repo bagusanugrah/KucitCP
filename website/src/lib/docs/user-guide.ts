@@ -350,9 +350,9 @@ OK
     blocks: [
       {
         type: 'callout',
-        variant: 'warning',
-        title: 'Honest v1.0.0 scope notice',
-        text: 'In **KucitCP v1.0.0**, the **Mail Server** module stores domains, mailboxes, anti-spam/DKIM flags, and forwarding rules as structured metadata inside `/usr/local/kucit/data/mail.json`. Live Postfix, Dovecot, and OpenDKIM OS provisioning is planned for **v1.1.0**. Do not expect mailboxes created here to receive real SMTP mail until you configure a mail stack or external SMTP relay.',
+        variant: 'info',
+        title: 'Postfix + Dovecot + OpenDKIM provisioning',
+        text: 'When `postfix`, `dovecot-imapd`, `dovecot-pop3d`, `dovecot-lmtpd`, and `opendkim` are installed (included as an optional step in `kucit-engine-install.sh`), KucitCP provisions real virtual domains (`/etc/postfix/virtual_domains`), Maildir mailboxes (`/var/mail/vhosts/<domain>/<account>` owned by `vmail:5000`), aliases/forwarding (`/etc/postfix/virtual_aliases`), SHA-512-CRYPT Dovecot auth (`/etc/dovecot/users` — plaintext passwords are never stored), and 2048-bit OpenDKIM keys (`/etc/opendkim/keys/<domain>/`). If Postfix/Dovecot are not installed, KucitCP falls back cleanly to storing metadata in `/usr/local/kucit/data/mail.json`.',
       },
       {
         type: 'p',
@@ -382,9 +382,10 @@ OK
       {
         type: 'list',
         items: [
-          'Click the {icon:KeyRound} icon (**View DKIM DNS**) to inspect a **generated SPF/DMARC/selector template** (`mail._domainkey.<domain>`, `v=spf1 a mx ip4:<host> ~all`, `v=DMARC1; p=none; ...`). In `v1.0.0`, this is not a live OpenDKIM signing key.',
+          'Click the {icon:KeyRound} icon (**View DKIM DNS**) to inspect the real 2048-bit OpenDKIM TXT record from `/etc/opendkim/keys/<domain>/mail.txt` (shows a **Live OpenDKIM Key** badge when generated, or a SPF/DMARC template fallback if `opendkim-tools` is absent).',
           'Click the {icon:Edit3} icon (**Edit Domain**) to adjust **AntiSpam**, **AntiVirus**, **DKIM**, **Reject Spam**, **Catch-all Email**, or **Rate Limit (/hour)**.',
-          'Click the {icon:Trash2} icon and confirm **Delete Mail Domain** to remove the entry and its mailboxes.',
+          'Click {icon:PauseCircle} / {icon:PlayCircle} to suspend or re-enable a mail domain in Postfix, or click {icon:List} **Queue** in the top bar to inspect `mailq`.',
+          'Click the {icon:Trash2} icon and confirm **Delete Mail Domain** to remove the entry, Maildir folders (`/var/mail/vhosts/<domain>`), and OpenDKIM keys.',
         ],
       },
       { type: 'h2', id: 'check-port-25', text: 'Checking if your VPS allows outbound port 25' },

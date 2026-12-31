@@ -45,7 +45,7 @@ if command -v apt-get >/dev/null 2>&1; then
     mariadb-server mariadb-client \
     bind9 bind9utils \
     ufw fail2ban \
-    cron curl jq tar gzip ca-certificates \
+    cron curl jq tar gzip openssl ca-certificates \
     php-fpm php-mysql php-curl php-mbstring php-xml php-zip php-gd 2>/dev/null || \
   apt-get install -y \
     nginx \
@@ -53,7 +53,18 @@ if command -v apt-get >/dev/null 2>&1; then
     mariadb-server mariadb-client \
     bind9 bind9utils \
     ufw fail2ban \
-    cron curl jq tar gzip ca-certificates
+    cron curl jq tar gzip openssl ca-certificates
+
+  echo "→ Installing mail stack (Postfix, Dovecot, OpenDKIM — optional)..."
+  HOSTNAME_SEED="$(hostname 2>/dev/null || echo localhost)"
+  if command -v debconf-set-selections >/dev/null 2>&1; then
+    echo "postfix postfix/main_mailer_type select Internet Site" | debconf-set-selections || true
+    echo "postfix postfix/mailname string ${HOSTNAME_SEED}" | debconf-set-selections || true
+  fi
+  apt-get install -y \
+    postfix \
+    dovecot-imapd dovecot-pop3d dovecot-lmtpd \
+    opendkim opendkim-tools 2>/dev/null || echo "⚠️  Mail stack packages skipped (insufficient RAM or unavailable)."
 elif command -v dnf >/dev/null 2>&1; then
   echo "→ Installing core stack via dnf..."
   dnf install -y nginx certbot python3-certbot-nginx mariadb-server bind fail2ban cronie curl jq tar gzip ca-certificates php-fpm php-mysqlnd
@@ -159,8 +170,44 @@ init_json "$KUCIT_DATA/logs.json" "[]"
 # Ensure Nginx default config dir exists
 mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled 2>/dev/null || true
 
+# Configure virtual mail user & Postfix/Dovecot/OpenDKIM virtual maps (idempotent)
+if ! id vmail >/dev/null 2>&1; then
+  groupadd -g 5000 vmail 2>/dev/null || true
+  useradd -u 5000 -g vmail -s /usr/sbin/nologin -d /var/mail/vhosts -M vmail 2>/dev/null || true
+fi
+mkdir -p /var/mail/vhosts /etc/opendkim/keys
+chown -R 5000:5000 /var/mail/vhosts 2>/dev/null || true
+if command -v postconf >/dev/null 2>&1; then
+  touch /etc/postfix/virtual_domains /etc/postfix/virtual_mailboxes /etc/postfix/virtual_aliases
+  postmap /etc/postfix/virtual_domains /etc/postfix/virtual_mailboxes /etc/postfix/virtual_aliases 2>/dev/null || true
+  postconf -e "virtual_mailbox_base = /var/mail/vhosts" \
+    "virtual_mailbox_domains = hash:/etc/postfix/virtual_domains" \
+    "virtual_mailbox_maps = hash:/etc/postfix/virtual_mailboxes" \
+    "virtual_alias_maps = hash:/etc/postfix/virtual_aliases" \
+    "virtual_minimum_uid = 100" \
+    "virtual_uid_maps = static:5000" \
+    "virtual_gid_maps = static:5000" 2>/dev/null || true
+fi
+if [ -d /etc/dovecot ]; then
+  touch /etc/dovecot/users
+  chmod 640 /etc/dovecot/users
+  if [ ! -f /etc/dovecot/conf.d/99-kucit-vmail.conf ]; then
+    cat > /etc/dovecot/conf.d/99-kucit-vmail.conf <<'EOF'
+mail_location = maildir:/var/mail/vhosts/%d/%n
+passdb {
+  driver = passwd-file
+  args = scheme=SHA512-CRYPT username_format=%u /etc/dovecot/users
+}
+userdb {
+  driver = passwd-file
+  args = username_format=%u /etc/dovecot/users
+}
+EOF
+  fi
+fi
+
 # Enable core services cleanly (non-fatal if one service isn't present)
-for svc in nginx mariadb mysql bind9 named fail2ban cron crond; do
+for svc in nginx mariadb mysql bind9 named postfix dovecot opendkim fail2ban cron crond; do
   if command -v systemctl >/dev/null 2>&1; then
     if systemctl list-unit-files "${svc}.service" >/dev/null 2>&1; then
       systemctl enable --now "$svc" >/dev/null 2>&1 || true
@@ -175,6 +222,9 @@ if command -v ufw >/dev/null 2>&1; then
   ufw allow "${SSH_PORT}/tcp" >/dev/null 2>&1 || true
   ufw allow 80/tcp >/dev/null 2>&1 || true
   ufw allow 443/tcp >/dev/null 2>&1 || true
+  for mp in 25 110 143 465 587 993 995; do
+    ufw allow "${mp}/tcp" >/dev/null 2>&1 || true
+  done
 fi
 
 # Create kucit-engine helper binary for version check

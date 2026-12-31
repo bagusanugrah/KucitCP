@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Mail, Plus, RefreshCw, Users, Edit3, Trash2, KeyRound } from 'lucide-react';
+import { Mail, Plus, RefreshCw, Users, Edit3, Trash2, KeyRound, PauseCircle, PlayCircle, List } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -13,6 +13,9 @@ export default function MailPage() {
   const { activeUser, capabilities } = useAuth();
   const toast = useToast();
   const [domains, setDomains] = useState([]);
+  const [provisioned, setProvisioned] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
   const [editDomain, setEditDomain] = useState(null);
@@ -28,6 +31,7 @@ export default function MailPage() {
     try {
       const res = await api.get(`/api/mail?user=${encodeURIComponent(activeUser)}`);
       setDomains(res.domains || []);
+      setProvisioned(Boolean(res.provisioned));
     } catch (err) {
       if (!err?.isDisconnect) toast.push({ type: 'error', title: 'Failed to load mail domains', message: err.message });
     } finally {
@@ -61,6 +65,25 @@ export default function MailPage() {
     }
   };
 
+  const openQueue = async () => {
+    setQueueOpen(true);
+    try {
+      const res = await api.get('/api/mail/queue');
+      setQueue(res.queue || []);
+    } catch (err) {
+      toast.push({ type: 'error', title: 'Failed to load mail queue', message: err.message });
+    }
+  };
+
+  const toggleSuspend = async (row) => {
+    const isSusp = row.SUSPENDED === 'yes';
+    const r = await toast.runTask({
+      pending: `${isSusp ? 'Enabling' : 'Suspending'} mail domain ${row.domain}...`,
+      task: () => api.post(`/api/mail/${encodeURIComponent(row.domain)}/${isSusp ? 'unsuspend' : 'suspend'}`, { user: activeUser }),
+    });
+    if (r.ok) load();
+  };
+
   const addAccount = async (e) => {
     e.preventDefault();
     const res = await toast.runTask({
@@ -78,8 +101,8 @@ export default function MailPage() {
     { key: 'domain', label: 'Mail Domain', render: (r) => <span className="font-mono font-semibold">{r.domain}</span> },
     { key: 'ACCOUNTS', label: 'Accounts', render: (r) => <StatusBadge variant="cyan">{r.ACCOUNTS ?? 0}</StatusBadge> },
     { key: 'ANTISPAM', label: 'AntiSpam', render: (r) => <StatusBadge variant={r.ANTISPAM === 'yes' ? 'green' : 'slate'}>{r.ANTISPAM || 'no'}</StatusBadge> },
-    { key: 'DKIM', label: 'DKIM', render: (r) => <StatusBadge variant={r.DKIM === 'yes' ? 'green' : 'slate'}>{r.DKIM || 'no'}</StatusBadge> },
-    { key: 'SSL', label: 'SSL', render: (r) => <StatusBadge variant={r.SSL === 'yes' ? 'green' : 'slate'}>{r.SSL || 'no'}</StatusBadge> },
+    { key: 'DKIM', label: 'DKIM', render: (r) => <StatusBadge variant={r.DKIM_LIVE === 'yes' ? 'green' : r.DKIM === 'yes' ? 'cyan' : 'slate'}>{r.DKIM_LIVE === 'yes' ? 'Live Key' : r.DKIM || 'no'}</StatusBadge> },
+    { key: 'STATUS', label: 'Status', render: (r) => r.SUSPENDED === 'yes' ? <StatusBadge variant="red">Suspended</StatusBadge> : <StatusBadge variant="green">Active</StatusBadge> },
     {
       key: 'actions',
       label: 'Actions',
@@ -94,6 +117,13 @@ export default function MailPage() {
           </button>
           <button onClick={() => setEditDomain(r.domain)} className="p-1.5 rounded-lg hover:bg-brand-500/15 text-[var(--text-muted)] hover:text-brand-400 cursor-pointer" title="Edit Domain">
             <Edit3 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => toggleSuspend(r)}
+            className="p-1.5 rounded-lg hover:bg-amber-500/15 text-[var(--text-muted)] hover:text-amber-400 cursor-pointer"
+            title={r.SUSPENDED === 'yes' ? 'Unsuspend Mail Domain' : 'Suspend Mail Domain'}
+          >
+            {r.SUSPENDED === 'yes' ? <PlayCircle className="w-4 h-4" /> : <PauseCircle className="w-4 h-4" />}
           </button>
           <button onClick={() => setDeleteTarget(r.domain)} className="p-1.5 rounded-lg hover:bg-rose-500/15 text-[var(--text-muted)] hover:text-rose-400 cursor-pointer" title="Delete Domain">
             <Trash2 className="w-4 h-4" />
@@ -112,10 +142,13 @@ export default function MailPage() {
             Mail Server &amp; Accounts
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Manage mail domains, mailboxes, aliases, forwarding, DKIM, AntiSpam/AntiVirus, and mail SSL.
+            {provisioned
+              ? 'Postfix + Dovecot virtual Maildir stack active — manage domains, mailboxes, OpenDKIM, aliases, and forwarding.'
+              : 'Postfix/Dovecot not detected yet — domains save in mail.json until you install the mail stack via Kucit Engine.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button onClick={openQueue} className="kucit-btn-ghost"><List className="w-4 h-4" />Queue</button>
           <button onClick={load} className="kucit-btn-ghost"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh</button>
           <button disabled={!capabilities?.hasEngine} onClick={() => setAddOpen(true)} className="kucit-btn-primary"><Plus className="w-4 h-4" />Add Mail Domain</button>
         </div>
@@ -184,10 +217,39 @@ export default function MailPage() {
         </div>
       </Modal>
 
-      <Modal open={Boolean(dkimInfo)} onClose={() => setDkimInfo(null)} title={`DKIM DNS Records: ${dkimInfo?.domain}`} size="md">
-        <pre className="p-4 rounded-xl bg-black/80 text-cyan-300 font-mono text-xs overflow-auto max-h-80 whitespace-pre-wrap">
-          {JSON.stringify(dkimInfo?.data || {}, null, 2)}
-        </pre>
+      <Modal open={Boolean(dkimInfo)} onClose={() => setDkimInfo(null)} title={`DKIM / SPF / DMARC: ${dkimInfo?.domain}`} size="lg">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <StatusBadge variant={dkimInfo?.data?.isLiveKey ? 'green' : 'orange'}>
+              {dkimInfo?.data?.isLiveKey ? 'Live OpenDKIM Key' : 'Template Only (No Key)'}
+            </StatusBadge>
+            <span className="text-xs font-mono text-[var(--text-muted)]">{dkimInfo?.data?.selector}</span>
+          </div>
+          <pre className="p-4 rounded-xl bg-black/80 text-cyan-300 font-mono text-xs overflow-auto max-h-80 whitespace-pre-wrap">
+{`DKIM TXT (${dkimInfo?.data?.selector}):
+${dkimInfo?.data?.DKIM_TXT || '-'}
+
+SPF TXT (@):
+${dkimInfo?.data?.SPF || '-'}
+
+DMARC TXT (_dmarc):
+${dkimInfo?.data?.DMARC || '-'}`}
+          </pre>
+        </div>
+      </Modal>
+
+      <Modal open={queueOpen} onClose={() => setQueueOpen(false)} title="Postfix Mail Queue" size="lg">
+        {queue.length === 0 ? (
+          <p className="text-xs text-[var(--text-muted)] py-8 text-center">Mail queue is empty.</p>
+        ) : (
+          <div className="space-y-2 max-h-80 overflow-y-auto font-mono text-xs">
+            {queue.map((q) => (
+              <div key={q.id} className="p-2.5 rounded-lg bg-[var(--bg-surface-2)]/60">
+                <span className="text-brand-400 font-semibold">{q.id}</span> ({q.size} B) — {q.info}
+              </div>
+            ))}
+          </div>
+        )}
       </Modal>
 
       <ConfirmDialog
