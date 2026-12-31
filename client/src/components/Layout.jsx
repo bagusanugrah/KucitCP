@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -23,6 +23,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import KucitLogo from './KucitLogo.jsx';
+import { api } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import CommandPalette from './CommandPalette.jsx';
@@ -49,6 +50,25 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [scopeUsers, setScopeUsers] = useState([]);
+
+  const loadScopeUsers = useCallback(async () => {
+    if (!capabilities?.hasEngine) return;
+    try {
+      const res = await api.get('/api/users', { silentDisconnect: true });
+      const names = (res.users || []).map((u) => u.username).filter(Boolean);
+      setScopeUsers(names);
+      if (names.length > 0) {
+        setActiveUser((prev) =>
+          names.includes(prev) ? prev : names.includes(session?.username) ? session.username : names[0]
+        );
+      }
+    } catch {}
+  }, [capabilities?.hasEngine, session?.username, setActiveUser]);
+
+  useEffect(() => {
+    if (capabilities?.hasEngine) loadScopeUsers();
+  }, [capabilities?.hasEngine, loadScopeUsers]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -189,12 +209,19 @@ export default function Layout() {
             {capabilities?.hasEngine && (
               <div className="hidden md:flex items-center gap-1.5 text-xs">
                 <span className="text-[var(--text-muted)]">Scope:</span>
-                <input
-                  value={activeUser}
-                  onChange={(e) => setActiveUser(e.target.value || 'admin')}
-                  className="kucit-input py-1 px-2.5 w-28 font-mono text-xs"
-                  title="Active user scope for Web/DNS/Mail/DB/Cron/Backup"
-                />
+                <select
+                  value={scopeUsers.includes(activeUser) ? activeUser : (scopeUsers[0] || session?.username || 'root')}
+                  onFocus={loadScopeUsers}
+                  onChange={(e) => setActiveUser(e.target.value)}
+                  className="kucit-input py-1 px-2.5 w-32 font-mono text-xs cursor-pointer"
+                  title="Select owner user label from server users (multi-tenant isolation planned for v1.1.0)"
+                >
+                  {(scopeUsers.length > 0 ? scopeUsers : [activeUser || session?.username || 'root']).map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
 

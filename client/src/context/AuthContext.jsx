@@ -8,7 +8,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [capabilities, setCapabilities] = useState(null);
-  const [activeUser, setActiveUser] = useState('admin');
+  const [activeUser, setActiveUser] = useState('root');
   const [checking, setChecking] = useState(true);
   const [connected, setConnected] = useState(false);
   const navigate = useNavigate();
@@ -91,7 +91,7 @@ export function AuthProvider({ children }) {
     setSession(res.session);
     setCapabilities(res.capabilities);
     setConnected(true);
-    setActiveUser(res.capabilities?.hasEngine ? 'admin' : res.session?.username || 'root');
+    setActiveUser(res.session?.username || 'root');
     return res;
   };
 

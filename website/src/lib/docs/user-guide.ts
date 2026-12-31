@@ -503,7 +503,7 @@ sudo -u postgres pg_dump myapp > /tmp/myapp.sql`,
         type: 'table',
         headers: ['Button', 'Action'],
         rows: [
-          ['**Username text**', 'Sets that user as the active **Scope** in the top header bar.'],
+          ['**Username text**', 'Sets that user as the active **Scope** dropdown value in the top header bar (in `v1.0.0`, this labels owner metadata in `web.json` & audit logs; full multi-tenant isolation is planned for `v1.1.0`).'],
           ['{icon:Edit3}', 'Opens **Edit User** (`<ConfigLoader>`) to change password, name, email, package, role (`user`/`admin`), or SSH shell.'],
           ['{icon:KeyRound}', 'Opens **SSH Keys** to append or delete public keys in `~/.ssh/authorized_keys`.'],
           ['{icon:Shield}', 'Opens **API Access Keys** (Kucit Engine — stored in `access-keys.json` metadata).'],
