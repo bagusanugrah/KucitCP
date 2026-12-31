@@ -1,6 +1,6 @@
 {
   "name": "kucitcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "KucitCP — Local SSH-powered server control panel built with Node.js, React, and Tailwind CSS",
   "private": true,
   "scripts": {

@@ -12,7 +12,7 @@ trap 'echo "❌ Kucit Engine installer failed at line $LINENO: $BASH_COMMAND" >&
 KUCIT_DIR="/usr/local/kucit"
 KUCIT_DATA="$KUCIT_DIR/data"
 KUCIT_LOG="/var/log/kucit"
-KUCIT_VERSION="1.0.0"
+KUCIT_VERSION="1.0.1"
 
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "❌ Please run this script as root or with sudo."
@@ -45,7 +45,7 @@ if command -v apt-get >/dev/null 2>&1; then
     mariadb-server mariadb-client \
     bind9 bind9utils \
     ufw fail2ban \
-    cron curl jq tar gzip openssl ca-certificates \
+    cron curl git jq tar gzip openssl ca-certificates \
     php-fpm php-mysql php-curl php-mbstring php-xml php-zip php-gd 2>/dev/null || \
   apt-get install -y \
     nginx \
@@ -53,7 +53,7 @@ if command -v apt-get >/dev/null 2>&1; then
     mariadb-server mariadb-client \
     bind9 bind9utils \
     ufw fail2ban \
-    cron curl jq tar gzip openssl ca-certificates
+    cron curl git jq tar gzip openssl ca-certificates
 
   echo "→ Installing mail stack (Postfix, Dovecot, OpenDKIM — optional)..."
   HOSTNAME_SEED="$(hostname 2>/dev/null || echo localhost)"
@@ -70,7 +70,7 @@ if command -v apt-get >/dev/null 2>&1; then
   apt-get install -y vsftpd 2>/dev/null || echo "⚠️  vsftpd skipped (unavailable)."
 elif command -v dnf >/dev/null 2>&1; then
   echo "→ Installing core stack via dnf..."
-  dnf install -y nginx certbot python3-certbot-nginx mariadb-server bind fail2ban cronie curl jq tar gzip ca-certificates php-fpm php-mysqlnd
+  dnf install -y nginx certbot python3-certbot-nginx mariadb-server bind fail2ban cronie curl git jq tar gzip ca-certificates php-fpm php-mysqlnd
 else
   echo "⚠️  Unsupported package manager. Creating Kucit Engine directories only."
 fi

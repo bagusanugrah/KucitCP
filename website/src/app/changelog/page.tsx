@@ -14,6 +14,25 @@ export default function ChangelogPage() {
         <p className="text-sm text-[var(--muted)]">Release history and notable improvements.</p>
       </div>
 
+      <div className="site-card p-6 sm:p-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--border)]">
+          <div className="flex items-center gap-3">
+            <span className="px-3 py-1 rounded-full bg-copper-500/15 text-copper-400 font-mono text-xs font-bold">
+              v1.0.1
+            </span>
+            <h2 className="text-xl font-bold">Patch Release — Real-World VPS Fixes &amp; Docs Preview</h2>
+          </div>
+          <span className="text-xs font-mono text-[var(--muted)]">December 2026</span>
+        </div>
+
+        <ul className="space-y-2 text-xs text-[var(--muted)]">
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Add Web Domain defaults:</strong> <code>Auto-create DNS</code>, <code>Auto-create mail</code>, and <code>Let&apos;s Encrypt SSL</code> now default to unchecked to prevent accidental zones or Certbot failures behind NAT/Cloudflare.</span></li>
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Partial SSL warning toast:</strong> when a domain is created successfully but Certbot fails, KucitCP now saves cleanly and displays an amber warning toast instead of a false failure error.</span></li>
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Engine installer:</strong> includes <code>git</code> by default on Ubuntu/Debian/RHEL minimal VPS images.</span></li>
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Website &amp; preview polish:</strong> mobile header GitHub icon, plain-text Windows 1-Click instructions, and accurate interactive preview across all 12 sidebar panels using RFC 5737 dummy data.</span></li>
+        </ul>
+      </div>
+
       <div className="site-card p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--border)]">
           <div className="flex items-center gap-3">
