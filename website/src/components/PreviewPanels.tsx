@@ -264,8 +264,8 @@ export function DatabasesPreviewPanel() {
           </thead>
           <tbody className="divide-y divide-white/[0.05] text-[11px]">
             {[
-              { db: 'app_prod', user: 'app_user', engine: 'mysql', host: 'localhost', disk: '24 MB', v: 'orange' as const },
-              { db: 'analytics', user: 'pg_reader', engine: 'pgsql', host: 'localhost', disk: '18 MB', v: 'cyan' as const },
+              { db: 'app_prod', user: 'app_user', engine: 'mysql', host: 'localhost', disk: '- MB', v: 'orange' as const },
+              { db: 'analytics', user: 'pg_reader', engine: 'pgsql', host: 'localhost', disk: '- MB', v: 'cyan' as const },
             ].map((r) => (
               <tr key={r.db} className="hover:bg-white/[0.02]">
                 <td className="py-3 px-3.5 font-mono font-semibold text-zinc-100 whitespace-nowrap">{r.db}</td>
@@ -514,8 +514,8 @@ export function BackupsPreviewPanel() {
           </thead>
           <tbody className="divide-y divide-white/[0.05] text-[10px]">
             {[
-              { name: 'kucitcp-backup-2026-12-31T02-00-00Z.tar.gz', size: '142M', date: '2026-12-31 02:00' },
-              { name: 'kucitcp-backup-2026-12-30T02-00-00Z.tar.gz', size: '139M', date: '2026-12-30 02:00' },
+              { name: 'kucitcp-backup-2026-12-31T02-00-00-000Z.tar.gz', size: '142M', date: '2026-12-31 02:00' },
+              { name: 'kucitcp-backup-2026-12-30T02-00-00-000Z.tar.gz', size: '139M', date: '2026-12-30 02:00' },
             ].map((r) => (
               <tr key={r.name} className="hover:bg-white/[0.02]">
                 <td className="py-3 px-3.5 font-mono font-semibold text-zinc-100 whitespace-nowrap">{r.name}</td>

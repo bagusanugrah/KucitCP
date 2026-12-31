@@ -387,7 +387,7 @@ export function InteractivePreview() {
                       </thead>
                       <tbody className="divide-y divide-white/[0.05] text-[11px]">
                         {[
-                          { d: 'api.example.com', ip: '198.51.100.42', ssl: "Let's Encrypt", sslOn: true, tpl: 'proxy', php: 'node 22' },
+                          { d: 'api.example.com', ip: '198.51.100.42', ssl: "Let's Encrypt", sslOn: true, tpl: 'proxy', php: 'default' },
                           { d: 'shop.example.com', ip: '198.51.100.42', ssl: "Let's Encrypt", sslOn: true, tpl: 'wordpress', php: 'PHP-8.3' },
                           { d: 'docs.example.com', ip: '198.51.100.42', ssl: 'No SSL', sslOn: false, tpl: 'default', php: 'default' },
                         ].map((r) => (
