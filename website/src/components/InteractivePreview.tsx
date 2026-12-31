@@ -591,15 +591,49 @@ export function InteractivePreview() {
             )}
 
             {tab === 'terminal' && (
-              <div className="rounded-2xl bg-[#07080a] border border-white/10 p-4 font-mono text-xs text-zinc-200 space-y-1.5 min-h-[320px] text-left">
-                <div className="text-emerald-400">root@prod-sg-01:~# uname -a</div>
-                <div className="text-zinc-400">Linux prod-sg-01 6.8.0-49-generic x86_64 GNU/Linux</div>
-                <div className="text-emerald-400 pt-2">root@prod-sg-01:~# systemctl is-active nginx mariadb</div>
-                <div>active</div>
-                <div>active</div>
-                <div className="text-emerald-400 pt-2">root@prod-sg-01:~# free -h</div>
-                <div className="text-zinc-400">Mem:  7.8Gi total, 3.2Gi used, 4.6Gi available</div>
-                <div className="text-copper-400 pt-2">root@prod-sg-01:~# <span className="inline-block w-2 h-4 bg-copper-500 align-middle animate-pulse" /></div>
+              <div className="space-y-3.5 text-left">
+                {/* Page header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
+                      <Terminal className="w-4 h-4 text-copper-400 shrink-0" />
+                      Live SSH Terminal
+                    </div>
+                    <div className="text-[10px] font-mono text-zinc-500 mt-0.5">
+                      root@203.0.113.10:2222
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      connected
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[10px] font-semibold text-zinc-200">
+                      <RefreshCw className="w-3 h-3" /> Reconnect
+                    </span>
+                  </div>
+                </div>
+
+                {/* xterm.js-style terminal box */}
+                <div className="rounded-xl bg-[#07080a] border border-white/[0.08] p-4 font-mono text-[11px] text-zinc-200 space-y-1.5 min-h-[340px]">
+                  <div className="text-zinc-300">Last login: Thu Dec 31 05:36:17 2026 from 198.51.100.24</div>
+                  <div className="text-zinc-500 pt-1">Welcome to Ubuntu 24.04.4 LTS (GNU/Linux 6.8.0-49-generic x86_64)</div>
+                  <div className="pt-2">
+                    <span className="text-zinc-100">root@prod-sg-01:~# </span>
+                    <span className="text-zinc-300">systemctl is-active nginx mariadb</span>
+                  </div>
+                  <div className="text-zinc-300">active</div>
+                  <div className="text-zinc-300">active</div>
+                  <div className="pt-1.5">
+                    <span className="text-zinc-100">root@prod-sg-01:~# </span>
+                    <span className="text-zinc-300">free -h</span>
+                  </div>
+                  <div className="text-zinc-400">Mem:  7.8Gi total, 3.2Gi used, 4.6Gi available</div>
+                  <div className="pt-1.5">
+                    <span className="text-zinc-100">root@prod-sg-01:~# </span>
+                    <span className="inline-block w-2 h-3.5 bg-zinc-200 align-middle animate-pulse" />
+                  </div>
+                </div>
               </div>
             )}
           </div>
