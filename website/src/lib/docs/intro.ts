@@ -131,14 +131,17 @@ curl -s http://127.0.0.1:47831/api/health`,
       {
         type: 'code',
         language: 'bash',
-        code: `# Linux / macOS
+        code: `# Linux / macOS — via CLI (keeps ~/.kucitcp/ saved profiles)
 kucitcp uninstall
 
-# Optional: also delete locally saved encrypted profiles
-rm -rf ~/.kucitcp
+# Linux / macOS — full clean uninstall including ~/.kucitcp/
+kucitcp uninstall --purge
 
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File .\\uninstall.ps1`,
+# Or using the standalone script directly
+bash uninstall.sh --purge
+
+# Windows (PowerShell) — add -Purge to also delete saved profiles
+powershell -ExecutionPolicy Bypass -File .\\uninstall.ps1 -Purge`,
       },
       {
         type: 'p',

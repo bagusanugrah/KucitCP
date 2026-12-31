@@ -89,9 +89,9 @@ export const ARCH_REF_COMMUNITY_PAGES: DocPage[] = [
         language: 'text',
         output: true,
         code: `KucitCP/
-├─ install.sh                 # Linux / macOS zero-config installer (auto Node 22 LTS)
+├─ install.sh / uninstall.sh  # Linux / macOS zero-config installer & uninstaller
 ├─ install.ps1 / install.bat  # Windows 10/11 installer
-├─ uninstall.ps1              # Windows clean uninstaller
+├─ uninstall.ps1              # Windows clean uninstaller (supports -Purge)
 ├─ engine/
 │  └─ kucit-engine-install.sh # Pure native Linux server stack (/usr/local/kucit)
 ├─ server/src/
@@ -137,7 +137,8 @@ export const ARCH_REF_COMMUNITY_PAGES: DocPage[] = [
           ['`kucitcp url`', 'Prints `http://127.0.0.1:47831` (or your configured host/port).'],
           ['`kucitcp open`', 'Opens `http://127.0.0.1:47831` in your default browser.'],
           ['`kucitcp logs`', 'Tails logs from `journalctl --user -u kucitcp` or `~/.kucitcp/kucitcp.log`.'],
-          ['`kucitcp uninstall`', 'Stops and removes service, CLI binary, desktop entry, and icon (source files and `~/.kucitcp/` remain preserved).'],
+          ['`kucitcp uninstall`', 'Stops and removes service, crontab entry, CLI binary, desktop entry, and icon (keeps `~/.kucitcp/`).'],
+          ['`kucitcp uninstall --purge`', 'Full clean uninstall — also deletes `~/.kucitcp/` (`profiles.enc`, `secret`, logs).'],
         ],
       },
       { type: 'h2', id: 'custom-port', text: 'Running on a different local port' },

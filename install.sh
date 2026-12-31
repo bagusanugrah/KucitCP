@@ -272,10 +272,20 @@ case "$cmd" in
       rm -f "$HOME/.config/systemd/user/$SERVICE"
       systemctl --user daemon-reload || true
     fi
+    if command -v crontab >/dev/null 2>&1; then
+      if crontab -l 2>/dev/null | grep -q 'kucitcp'; then
+        (crontab -l 2>/dev/null | grep -v 'kucitcp' || true) | crontab - 2>/dev/null || true
+      fi
+    fi
     rm -f "$HOME/.local/bin/kucitcp"
     rm -f "$HOME/.local/share/applications/kucitcp.desktop"
     rm -f "$HOME/.local/share/icons/hicolor/512x512/apps/kucitcp.png"
-    echo "✓ KucitCP service & shortcuts removed (source files & ~/.kucitcp remain safe)."
+    if [[ "${2:-}" == "--purge" || "${2:-}" == "-p" ]]; then
+      rm -rf "$DATA_DIR"
+      echo "✓ KucitCP service, shortcuts, and ~/.kucitcp removed (source files remain safe)."
+    else
+      echo "✓ KucitCP service & shortcuts removed (source files & ~/.kucitcp remain safe; use 'kucitcp uninstall --purge' to wipe data)."
+    fi
     ;;
   *)
     echo "Usage: kucitcp {open|start|stop|restart|status|logs|url|uninstall}"

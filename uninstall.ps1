@@ -1,3 +1,6 @@
+param(
+  [switch]$Purge
+)
 $ErrorActionPreference = 'SilentlyContinue'
 $DataDir = Join-Path $env:USERPROFILE '.kucitcp'
 $CfgPath = Join-Path $DataDir 'config.json'
@@ -23,10 +26,14 @@ foreach ($p in @(
   if (Test-Path $p) { Remove-Item $p -Force }
 }
 
-# Remove helper scripts (keep profiles.enc & secret safe!)
-foreach ($f in @('start-hidden.vbs', 'run-server.bat', 'kucitcp.cmd', 'config.json')) {
-  $p = Join-Path $DataDir $f
-  if (Test-Path $p) { Remove-Item $p -Force }
+# Remove helper scripts (keep profiles.enc & secret unless -Purge is passed)
+if ($Purge) {
+  if (Test-Path $DataDir) { Remove-Item $DataDir -Recurse -Force }
+} else {
+  foreach ($f in @('start-hidden.vbs', 'run-server.bat', 'kucitcp.cmd', 'config.json')) {
+    $p = Join-Path $DataDir $f
+    if (Test-Path $p) { Remove-Item $p -Force }
+  }
 }
 
 # Remove from User PATH
@@ -36,4 +43,8 @@ if ($UserPath) {
   [Environment]::SetEnvironmentVariable('Path', $filtered, 'User')
 }
 
-Write-Host 'OK KucitCP service & shortcuts removed (source files & saved SSH profiles remain safe).' -ForegroundColor Green
+if ($Purge) {
+  Write-Host 'OK KucitCP service, shortcuts, and ~/.kucitcp data removed (source files remain safe).' -ForegroundColor Green
+} else {
+  Write-Host 'OK KucitCP service & shortcuts removed (source files & saved SSH profiles remain safe; use -Purge to delete data).' -ForegroundColor Green
+}
