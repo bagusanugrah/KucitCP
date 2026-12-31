@@ -37,22 +37,46 @@ import {
   AlertOctagon,
 } from 'lucide-react';
 import { KucitLogo } from './KucitLogo';
+import {
+  BackupsPreviewPanel,
+  CronPreviewPanel,
+  DatabasesPreviewPanel,
+  DnsPreviewPanel,
+  FilesPreviewPanel,
+  FirewallPreviewPanel,
+  MailPreviewPanel,
+  ServerPreviewPanel,
+  UsersPreviewPanel,
+} from './PreviewPanels';
 
 type DemoState = 'normal' | 'loading' | 'error' | 'disconnect';
-type PreviewTab = 'overview' | 'web' | 'loader' | 'terminal';
+type PreviewTab =
+  | 'overview'
+  | 'web'
+  | 'dns'
+  | 'mail'
+  | 'db'
+  | 'users'
+  | 'cron'
+  | 'backups'
+  | 'firewall'
+  | 'files'
+  | 'server'
+  | 'terminal'
+  | 'loader';
 
-const SIDEBAR_ITEMS: { label: string; icon: React.ComponentType<{ className?: string }>; tab?: PreviewTab }[] = [
+const SIDEBAR_ITEMS: { label: string; icon: React.ComponentType<{ className?: string }>; tab: PreviewTab }[] = [
   { label: 'Overview', icon: LayoutGrid, tab: 'overview' },
   { label: 'Web & SSL', icon: Globe, tab: 'web' },
-  { label: 'DNS Zones', icon: Network },
-  { label: 'Mail Server', icon: Mail },
-  { label: 'Databases', icon: Database },
-  { label: 'Users & Packages', icon: Users },
-  { label: 'Cron Jobs', icon: Clock },
-  { label: 'Backups', icon: Archive },
-  { label: 'Firewall', icon: Shield },
-  { label: 'File Manager', icon: FolderOpen },
-  { label: 'Server & Config', icon: Server },
+  { label: 'DNS Zones', icon: Network, tab: 'dns' },
+  { label: 'Mail Server', icon: Mail, tab: 'mail' },
+  { label: 'Databases', icon: Database, tab: 'db' },
+  { label: 'Users & Packages', icon: Users, tab: 'users' },
+  { label: 'Cron Jobs', icon: Clock, tab: 'cron' },
+  { label: 'Backups', icon: Archive, tab: 'backups' },
+  { label: 'Firewall', icon: Shield, tab: 'firewall' },
+  { label: 'File Manager', icon: FolderOpen, tab: 'files' },
+  { label: 'Server & Config', icon: Server, tab: 'server' },
   { label: 'SSH Terminal', icon: Terminal, tab: 'terminal' },
 ];
 
@@ -425,6 +449,16 @@ export function InteractivePreview() {
                 </div>
               </div>
             )}
+
+            {tab === 'dns' && <DnsPreviewPanel />}
+            {tab === 'mail' && <MailPreviewPanel />}
+            {tab === 'db' && <DatabasesPreviewPanel />}
+            {tab === 'users' && <UsersPreviewPanel />}
+            {tab === 'cron' && <CronPreviewPanel />}
+            {tab === 'backups' && <BackupsPreviewPanel />}
+            {tab === 'firewall' && <FirewallPreviewPanel />}
+            {tab === 'files' && <FilesPreviewPanel />}
+            {tab === 'server' && <ServerPreviewPanel />}
 
             {tab === 'loader' && (
               <div className="space-y-4 text-left">
