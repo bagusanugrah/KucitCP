@@ -92,10 +92,27 @@ router.post(
       '1': { id: '1', RECORD: '@', TYPE: 'A', VALUE: ip, PRIORITY: '', TTL: '14400' },
       '2': { id: '2', RECORD: 'www', TYPE: 'A', VALUE: ip, PRIORITY: '', TTL: '14400' },
     };
-    nsList.slice(0, 4).forEach((n, idx) => {
-      const id = String(idx + 3);
-      records[id] = { id, RECORD: '@', TYPE: 'NS', VALUE: n.endsWith('.') ? n : `${n}.`, PRIORITY: '', TTL: '14400' };
+    let nextRecId = 3;
+    nsList.slice(0, 4).forEach((n) => {
+      const id = String(nextRecId++);
+      const cleanNs = n.replace(/\.$/, '').toLowerCase();
+      records[id] = { id, RECORD: '@', TYPE: 'NS', VALUE: `${cleanNs}.`, PRIORITY: '', TTL: '14400' };
     });
+    if (tpl === 'child-ns') {
+      const suffix = `.${domain.toLowerCase()}`;
+      const seenLabels = new Set();
+      nsList.slice(0, 4).forEach((n) => {
+        const cleanNs = n.replace(/\.$/, '').toLowerCase();
+        if (cleanNs.endsWith(suffix)) {
+          const label = cleanNs.slice(0, -suffix.length);
+          if (label && !seenLabels.has(label)) {
+            seenLabels.add(label);
+            const id = String(nextRecId++);
+            records[id] = { id, RECORD: label, TYPE: 'A', VALUE: ip, PRIORITY: '', TTL: '14400' };
+          }
+        }
+      });
+    }
     store[domain] = { IP: ip, TPL: tpl, SOA: nsList[0] || `ns1.${domain}`, TTL: '14400', DNSSEC: 'no', SUSPENDED: 'no', records, ...nowStamp() };
     await writeStore(req.ssh, 'dns', store);
     await syncBindZone(req.ssh, domain, store[domain]);
@@ -113,7 +130,7 @@ router.put(
     if (tpl && !ALLOWED_DNS_TEMPLATES.includes(tpl)) {
       throw new Error(`Invalid DNS template: ${tpl}`);
     }
-    store[domain] = {
+    const nextZone = {
       ...store[domain],
       ...(ip ? { IP: ip } : {}),
       ...(tpl ? { TPL: tpl } : {}),
@@ -122,6 +139,30 @@ router.put(
       ...(ttl ? { TTL: String(ttl) } : {}),
       ...(typeof dnssec === 'boolean' ? { DNSSEC: dnssec ? 'yes' : 'no' } : {}),
     };
+    if (tpl === 'child-ns' && nextZone.IP) {
+      const recs = { ...(nextZone.records || {}) };
+      const suffix = `.${domain.toLowerCase()}`;
+      const existingA = new Set(
+        Object.values(recs)
+          .filter((r) => String(r.TYPE || '').toUpperCase() === 'A')
+          .map((r) => String(r.RECORD || '').toLowerCase())
+      );
+      let nextId = Math.max(0, ...Object.keys(recs).map((x) => Number(x) || 0)) + 1;
+      for (const r of Object.values(recs)) {
+        if (String(r.TYPE || '').toUpperCase() !== 'NS') continue;
+        const cleanNs = String(r.VALUE || '').replace(/\.$/, '').toLowerCase();
+        if (cleanNs.endsWith(suffix)) {
+          const label = cleanNs.slice(0, -suffix.length);
+          if (label && !existingA.has(label)) {
+            existingA.add(label);
+            const id = String(nextId++);
+            recs[id] = { id, RECORD: label, TYPE: 'A', VALUE: nextZone.IP, PRIORITY: '', TTL: String(nextZone.TTL || '14400') };
+          }
+        }
+      }
+      nextZone.records = recs;
+    }
+    store[domain] = nextZone;
     await writeStore(req.ssh, 'dns', store);
     await syncBindZone(req.ssh, domain, store[domain]);
     res.json({ ok: true, message: `DNS zone ${domain} updated successfully` });

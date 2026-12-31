@@ -298,7 +298,7 @@ export const USER_GUIDE_PAGES: DocPage[] = [
         headers: ['Field', 'Description'],
         rows: [
           ['**IP Address**', 'Primary IPv4 stored on the zone record.'],
-          ['**Template**', 'Dropdown validated against `GET /api/dns/templates` (`default` or `child-ns`).'],
+          ['**Template**', 'Dropdown (`GET /api/dns/templates`): **`default`** creates a standard zone (`@` `A`, `www` `A`, `NS`); **`child-ns`** additionally auto-creates missing `A` glue records for nameserver subdomains on this domain (e.g. `ns1`, `ns2` → zone IP) when creating or switching the zone. Switching back to `default` leaves existing records intact.'],
           ['**SOA**', 'Primary nameserver placed in the `SOA` record line (defaults to `ns1.<domain>`).'],
           ['**TTL**', 'Default `$TTL` in seconds written at the top of `/etc/bind/zones/db.<domain>` (default `14400`).'],
           ['**DNSSEC**', 'Toggle stored in `dns.json` metadata. Bind9 key signing (`dnssec-signzone`) is configured manually on the server if required.'],

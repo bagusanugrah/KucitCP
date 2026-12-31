@@ -247,9 +247,16 @@ function AddZoneModal({ open, onClose, user, templates, onSaved }) {
           <label className="text-xs font-semibold text-[var(--text-muted)]">Template</label>
           <select value={tpl} onChange={(e) => setTpl(e.target.value)} className="kucit-input font-mono cursor-pointer">
             {(templates?.length ? templates : ['default', 'child-ns']).map((t) => (
-              <option key={t} value={t}>{t}</option>
+              <option key={t} value={t}>
+                {t === 'child-ns' ? 'child-ns (custom nameserver glue)' : t === 'default' ? 'default (standard zone)' : t}
+              </option>
             ))}
           </select>
+          <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+            {tpl === 'child-ns'
+              ? 'Adds @, www, NS records plus A glue records for nameserver subdomains (e.g. ns1, ns2) pointing to the zone IP.'
+              : 'Standard zone with @ (A), www (A), and NS records.'}
+          </p>
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--text-muted)]">Nameservers (optional, comma-separated)</label>
@@ -296,9 +303,16 @@ function EditZoneForm({ initial, user, templates, onDone, onCancel }) {
           <label className="text-xs font-semibold text-[var(--text-muted)]">Template</label>
           <select value={form.tpl} onChange={(e) => setForm({ ...form, tpl: e.target.value })} className="kucit-input font-mono cursor-pointer">
             {tplOptions.map((t) => (
-              <option key={t} value={t}>{t}</option>
+              <option key={t} value={t}>
+                {t === 'child-ns' ? 'child-ns (custom nameserver glue)' : t === 'default' ? 'default (standard zone)' : t}
+              </option>
             ))}
           </select>
+          <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+            {form.tpl === 'child-ns'
+              ? 'Auto-creates missing A glue records for NS subdomains on this domain (e.g. ns1, ns2).'
+              : 'Standard zone with @ (A), www (A), and NS records.'}
+          </p>
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--text-muted)]">SOA</label>
