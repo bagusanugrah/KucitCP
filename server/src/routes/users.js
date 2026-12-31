@@ -347,6 +347,29 @@ router.post(
   })
 );
 
+router.put(
+  '/packages/:name',
+  wrap(async (req, res) => {
+    const pkgName = safeIdent(req.params.name, 'Package name');
+    const p = req.body || {};
+    const pkgs = await readStore(req.ssh, 'packages', {});
+    if (!pkgs[pkgName]) throw new Error(`Package ${pkgName} not found`);
+    pkgs[pkgName] = {
+      ...pkgs[pkgName],
+      ...(p.WEB_DOMAINS !== undefined ? { WEB_DOMAINS: String(p.WEB_DOMAINS) } : {}),
+      ...(p.DNS_DOMAINS !== undefined ? { DNS_DOMAINS: String(p.DNS_DOMAINS) } : {}),
+      ...(p.MAIL_DOMAINS !== undefined ? { MAIL_DOMAINS: String(p.MAIL_DOMAINS) } : {}),
+      ...(p.DATABASES !== undefined ? { DATABASES: String(p.DATABASES) } : {}),
+      ...(p.CRON_JOBS !== undefined ? { CRON_JOBS: String(p.CRON_JOBS) } : {}),
+      ...(p.DISK_QUOTA !== undefined ? { DISK_QUOTA: String(p.DISK_QUOTA) } : {}),
+      ...(p.BANDWIDTH !== undefined ? { BANDWIDTH: String(p.BANDWIDTH) } : {}),
+      ...(p.BACKUPS !== undefined ? { BACKUPS: String(p.BACKUPS) } : {}),
+    };
+    await writeStore(req.ssh, 'packages', pkgs);
+    res.json({ ok: true, message: `Package ${pkgName} updated successfully` });
+  })
+);
+
 router.delete(
   '/packages/:name',
   wrap(async (req, res) => {

@@ -3,6 +3,7 @@ import { sshExec, mustExec, shellQuote } from '../ssh/pool.js';
 import { detectCapabilities } from '../adapters/detect.js';
 import { readStore, writeStore, appendLog, nowStamp, safeDomain } from '../adapters/kucit-store.js';
 import { buildTemplateRecords, syncBindZone } from './dns.js';
+import { checkQuota } from '../adapters/quotas.js';
 import { requireAuth, wrap } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -314,6 +315,13 @@ router.post(
       SUSPENDED: 'no',
       ...nowStamp(),
     };
+    const caps = await detectCapabilities(req.ssh);
+    if (caps.hasEngine) {
+      const storeCheck = await readStore(req.ssh, 'web', {});
+      if (!storeCheck[domain]) {
+        await checkQuota(req.ssh, user, 'WEB_DOMAINS', Object.keys(storeCheck).length);
+      }
+    }
     const phpSocket = await detectDefaultPhpSocket(req.ssh, 'default');
     const conf = buildNginxConf(meta, { phpSocket, hasHtpasswd: false });
     await mustExec(
@@ -322,7 +330,6 @@ router.post(
       { useSudo: true, stdinData: conf },
       'Failed to create Nginx vhost'
     );
-    const caps = await detectCapabilities(req.ssh);
     if (caps.hasEngine) {
       const store = await readStore(req.ssh, 'web', {});
       store[domain] = meta;

@@ -1,5 +1,6 @@
 import express from 'express';
 import { sshExec, mustExec, shellQuote } from '../ssh/pool.js';
+import { checkQuota } from '../adapters/quotas.js';
 import { requireAuth, wrap } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -57,6 +58,9 @@ router.post(
   wrap(async (req, res) => {
     const { min = '*', hour = '*', day = '*', month = '*', wday = '*', cmd } = req.body || {};
     if (!cmd?.trim()) throw new Error('Cron command is required');
+    const existingRes = await sshExec(req.ssh, 'crontab -l 2>/dev/null || true');
+    const existingCount = existingRes.stdout.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).length;
+    await checkQuota(req.ssh, req.body?.user || req.ssh.username, 'CRON_JOBS', existingCount);
     const line = `${min} ${hour} ${day} ${month} ${wday} ${cmd.trim()}`;
     await mustExec(req.ssh, `(crontab -l 2>/dev/null; echo ${shellQuote(line)}) | crontab -`, {}, 'Failed to add cron job');
     res.json({ ok: true, message: 'Cron job added successfully' });

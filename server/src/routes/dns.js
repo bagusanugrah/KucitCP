@@ -2,6 +2,7 @@ import express from 'express';
 import { sshExec, mustExec, shellQuote } from '../ssh/pool.js';
 import { detectCapabilities } from '../adapters/detect.js';
 import { readStore, writeStore, appendLog, nowStamp, safeDomain } from '../adapters/kucit-store.js';
+import { checkQuota } from '../adapters/quotas.js';
 import { requireAuth, wrap } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -232,6 +233,9 @@ router.post(
       throw new Error(`Invalid DNS template: ${tpl}`);
     }
     const store = await readStore(req.ssh, 'dns', {});
+    if (!store[domain]) {
+      await checkQuota(req.ssh, req.body?.user || req.ssh.username, 'DNS_DOMAINS', Object.keys(store).length);
+    }
     const nsList = String(ns || `ns1.${domain},ns2.${domain}`)
       .split(/[,\s]+/)
       .filter(Boolean);

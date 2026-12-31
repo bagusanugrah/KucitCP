@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, Plus, RefreshCw, RotateCcw, Trash2, Settings2 } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { Archive, Plus, RefreshCw, RotateCcw, Trash2, Settings2, Download } from 'lucide-react';
+import { api, getToken } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -54,6 +54,13 @@ export default function BackupsPage() {
       align: 'right',
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
+          <a
+            href={`/api/backups/${encodeURIComponent(r.backup)}/download?token=${encodeURIComponent(getToken())}`}
+            className="p-1.5 rounded-lg hover:bg-cyan-500/15 text-[var(--text-muted)] hover:text-cyan-400"
+            title="Download Archive"
+          >
+            <Download className="w-4 h-4" />
+          </a>
           {capabilities?.hasEngine && (
             <button onClick={() => setRestoreTarget(r.backup)} className="p-1.5 rounded-lg hover:bg-emerald-500/15 text-[var(--text-muted)] hover:text-emerald-400 cursor-pointer" title="Restore">
               <RotateCcw className="w-4 h-4" />

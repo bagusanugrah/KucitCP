@@ -2,6 +2,7 @@ import express from 'express';
 import { sshExec, mustExec, shellQuote } from '../ssh/pool.js';
 import { detectCapabilities } from '../adapters/detect.js';
 import { readStore, writeStore, nowStamp } from '../adapters/kucit-store.js';
+import { checkQuota } from '../adapters/quotas.js';
 import { requireAuth, wrap } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -111,6 +112,13 @@ router.post(
     const safeHost = host === '%' ? '%' : host.replace(/[^a-zA-Z0-9._-]/g, '') || 'localhost';
     if (!safeDb || !safeUser) throw new Error('Database/user names may only contain letters, numbers, and underscores');
 
+    const caps = await detectCapabilities(req.ssh);
+    if (caps.hasEngine) {
+      const metaCheck = await readStore(req.ssh, 'db', {});
+      if (!metaCheck[safeDb]) {
+        await checkQuota(req.ssh, req.body?.user || req.ssh.username, 'DATABASES', Object.keys(metaCheck).length);
+      }
+    }
     if (type === 'pgsql') {
       const sql = `CREATE USER "${safeUser}" WITH PASSWORD '${dbpass.replace(/'/g, "''")}'; CREATE DATABASE "${safeDb}" OWNER "${safeUser}";`;
       await mustExec(req.ssh, `su - postgres -c psql`, { useSudo: true, stdinData: sql + '\n' }, 'Failed to create PostgreSQL database');
@@ -118,7 +126,6 @@ router.post(
       const sql = `CREATE DATABASE \`${safeDb}\` CHARACTER SET ${safeCharset}; CREATE USER IF NOT EXISTS '${safeUser}'@'${safeHost}' IDENTIFIED BY '${dbpass.replace(/'/g, "\\'")}'; GRANT ALL PRIVILEGES ON \`${safeDb}\`.* TO '${safeUser}'@'${safeHost}'; FLUSH PRIVILEGES;`;
       await mustExec(req.ssh, `mysql`, { useSudo: true, stdinData: sql + '\n' }, 'Failed to create MySQL database');
     }
-    const caps = await detectCapabilities(req.ssh);
     if (caps.hasEngine) {
       const meta = await readStore(req.ssh, 'db', {});
       meta[safeDb] = { DBUSER: safeUser, HOST: safeHost, TYPE: type, CHARSET: safeCharset, ...nowStamp() };
