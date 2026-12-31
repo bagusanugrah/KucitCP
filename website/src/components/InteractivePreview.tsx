@@ -28,7 +28,6 @@ import {
   Search,
   Server,
   Shield,
-  ShieldCheck,
   Square,
   Sun,
   Terminal,
@@ -68,36 +67,12 @@ export function InteractivePreview() {
 
   return (
     <div className="site-card overflow-hidden shadow-2xl border border-[var(--border)]">
-      {/* Window chrome / preview switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--border)] bg-[var(--surface-2)]/70">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-          <span className="ml-2 text-xs font-mono text-[var(--muted)]">http://127.0.0.1:47831</span>
-        </div>
-
-        <div className="flex flex-wrap gap-1">
-          {[
-            { id: 'overview', label: 'Overview', icon: LayoutGrid },
-            { id: 'web', label: 'Web & SSL', icon: Globe },
-            { id: 'loader', label: 'ConfigLoader Demo', icon: ShieldCheck },
-            { id: 'terminal', label: 'SSH Terminal', icon: Terminal },
-          ].map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setTab(id as PreviewTab)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                tab === id
-                  ? 'bg-copper-500 text-white shadow'
-                  : 'text-[var(--muted)] hover:text-[var(--fg)]'
-              }`}
-            >
-              <Icon className="w-3 h-3" />
-              {label}
-            </button>
-          ))}
-        </div>
+      {/* Window chrome */}
+      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--border)] bg-[var(--surface-2)]/70">
+        <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+        <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
+        <span className="ml-2 text-xs font-mono text-[var(--muted)]">http://127.0.0.1:47831</span>
       </div>
 
       {/* Real app shell */}
@@ -423,7 +398,17 @@ export function InteractivePreview() {
                             </td>
                             <td className="py-3 px-3.5 whitespace-nowrap">
                               <div className="flex items-center justify-end gap-2 text-zinc-400">
-                                <Edit3 className="w-3 h-3" />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLoaderState('normal');
+                                    setTab('loader');
+                                  }}
+                                  title="Edit Configuration"
+                                  className="hover:text-copper-400 transition-colors cursor-pointer"
+                                >
+                                  <Edit3 className="w-3 h-3" />
+                                </button>
                                 <Rocket className="w-3 h-3" />
                                 <Lock className="w-3 h-3" />
                                 <PauseCircle className="w-3 h-3" />
@@ -483,7 +468,14 @@ export function InteractivePreview() {
                         <div className="text-xs sm:text-sm font-bold text-zinc-100">Edit Configuration: api.example.com</div>
                         <div className="text-[10px] text-zinc-500">Loaded directly from server. The form is hidden if fetching fails.</div>
                       </div>
-                      <X className="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5" />
+                      <button
+                        type="button"
+                        onClick={() => setTab('web')}
+                        aria-label="Close"
+                        className="text-zinc-500 hover:text-zinc-200 shrink-0 mt-0.5 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                     <div className="p-4 space-y-3 text-[10px]">
                       <div className="grid grid-cols-2 gap-2.5">
@@ -551,9 +543,13 @@ export function InteractivePreview() {
                       </div>
 
                       <div className="flex justify-end gap-2 pt-1">
-                        <span className="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[10px] font-semibold text-zinc-300">
+                        <button
+                          type="button"
+                          onClick={() => setTab('web')}
+                          className="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[10px] font-semibold text-zinc-300 cursor-pointer"
+                        >
                           Cancel
-                        </span>
+                        </button>
                         <span className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-copper-500 to-orange-500 text-[10px] font-semibold text-white shadow">
                           Save Changes
                         </span>
