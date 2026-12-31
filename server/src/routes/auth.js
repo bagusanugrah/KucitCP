@@ -13,7 +13,8 @@ import {
   getProfileById,
   deleteProfileById,
 } from '../store/profiles.js';
-import { extractToken, requireAuth, wrap } from '../middleware/auth.js';
+import { extractToken, extractApiKey, verifyApiSecret, requireAuth, wrap } from '../middleware/auth.js';
+import { readStore } from '../adapters/kucit-store.js';
 
 const router = express.Router();
 
@@ -104,6 +105,35 @@ router.post(
         profileId: savedProfileId,
       },
       capabilities,
+    });
+  })
+);
+
+// Verify an API Access Key against the connected server's access-keys.json
+router.post(
+  '/verify-key',
+  requireAuth,
+  wrap(async (req, res) => {
+    const provided = extractApiKey(req) || {
+      keyId: String(req.body?.accessKeyId || '').trim(),
+      secret: String(req.body?.secretAccessKey || '').trim(),
+    };
+    if (!provided.keyId || !provided.secret) {
+      return res.status(400).json({ ok: false, error: 'accessKeyId and secretAccessKey are required' });
+    }
+    const store = await readStore(req.ssh, 'access-keys', {});
+    const entry = store[provided.keyId];
+    if (!entry || !entry.SECRET_HASH || !verifyApiSecret(provided.secret, entry.SECRET_HASH)) {
+      return res.status(401).json({ ok: false, error: 'Invalid API access key or secret' });
+    }
+    res.json({
+      ok: true,
+      key: {
+        id: provided.keyId,
+        user: entry.USER,
+        permissions: entry.PERMISSIONS,
+        comment: entry.COMMENT,
+      },
     });
   })
 );

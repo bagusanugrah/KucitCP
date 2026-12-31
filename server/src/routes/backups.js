@@ -222,4 +222,100 @@ router.put(
   })
 );
 
+// Offsite Backup Sync (Rclone / SFTP)
+router.get(
+  '/remote',
+  wrap(async (req, res) => {
+    const caps = await detectCapabilities(req.ssh);
+    if (!caps.hasEngine) return res.json({ remote: { provider: 'rclone', target: '', host: '', port: '22', user: '', path: '/backups' } });
+    const data = await readStore(req.ssh, 'backup-remote', {});
+    res.json({
+      remote: {
+        provider: data.provider || 'rclone',
+        target: data.target || '',
+        host: data.host || '',
+        port: String(data.port || '22'),
+        user: data.user || '',
+        path: data.path || '/backups',
+      },
+    });
+  })
+);
+
+router.put(
+  '/remote',
+  wrap(async (req, res) => {
+    const provider = req.body?.provider === 'sftp' ? 'sftp' : 'rclone';
+    const target = String(req.body?.target || '').trim();
+    const host = String(req.body?.host || '').trim();
+    const portNum = Number(req.body?.port || 22);
+    const user = String(req.body?.user || '').trim();
+    const remotePath = String(req.body?.path || '/backups').trim();
+
+    if (provider === 'rclone') {
+      if (!target || !/^[a-zA-Z0-9._-]+:[\w./-]*$/.test(target)) {
+        throw new Error('Enter a valid rclone target (e.g. s3remote:my-bucket/kucitcp)');
+      }
+    } else {
+      if (!host || !/^[a-zA-Z0-9.-]+$/.test(host)) throw new Error('Invalid SFTP host');
+      if (!user || !/^[a-zA-Z0-9._-]+$/.test(user)) throw new Error('Invalid SFTP username');
+      if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) throw new Error('Invalid SFTP port');
+      if (!remotePath || remotePath.includes('..') || !/^\/?[\w./-]+$/.test(remotePath)) {
+        throw new Error('Invalid remote SFTP path');
+      }
+    }
+
+    await writeStore(req.ssh, 'backup-remote', {
+      provider,
+      target,
+      host,
+      port: String(portNum),
+      user,
+      path: remotePath,
+    });
+    await appendLog(req.ssh, req.body?.owner || req.ssh.username, `Updated offsite backup config (${provider})`);
+    res.json({ ok: true, message: `Offsite backup config (${provider}) saved` });
+  })
+);
+
+router.post(
+  '/:backup/sync',
+  wrap(async (req, res) => {
+    const safeName = safeBackupName(req.params.backup);
+    const file = `${BACKUP_DIR}/${safeName}`;
+    const cfg = await readStore(req.ssh, 'backup-remote', {});
+    if (!cfg || !cfg.provider) {
+      throw new Error('Configure an offsite backup target first (Remote Sync button).');
+    }
+    if (cfg.provider === 'rclone') {
+      if (!cfg.target) throw new Error('Rclone target is not configured.');
+      await mustExec(
+        req.ssh,
+        `command -v rclone >/dev/null 2>&1 || { echo "rclone is not installed on this server (install rclone and configure a remote first)" >&2; exit 1; }
+         test -f ${shellQuote(file)} || { echo "Backup archive not found" >&2; exit 1; }
+         rclone copy ${shellQuote(file)} ${shellQuote(cfg.target)}`,
+        { useSudo: true, timeoutMs: 240_000 },
+        'Failed to sync backup via rclone'
+      );
+      await appendLog(req.ssh, req.body?.user || req.ssh.username, `Synced ${safeName} to ${cfg.target}`);
+      return res.json({ ok: true, message: `Synced ${safeName} to ${cfg.target}` });
+    }
+    if (!cfg.host || !cfg.user || !cfg.path) {
+      throw new Error('SFTP remote host, user, and path are required.');
+    }
+    const port = Number(cfg.port || 22);
+    const dest = `${cfg.user}@${cfg.host}:${cfg.path.replace(/\/+$/, '')}/${safeName}`;
+    await mustExec(
+      req.ssh,
+      `command -v scp >/dev/null 2>&1 || { echo "scp/openssh-client is not installed on this server" >&2; exit 1; }
+       test -f ${shellQuote(file)} || { echo "Backup archive not found" >&2; exit 1; }
+       scp -o BatchMode=yes -o StrictHostKeyChecking=accept-new -P ${port} ${shellQuote(file)} ${shellQuote(dest)}`,
+      { useSudo: true, timeoutMs: 240_000 },
+      'Failed to sync backup via SFTP/SCP (ensure SSH key auth is configured from VPS to remote target)'
+    );
+    await appendLog(req.ssh, req.body?.user || req.ssh.username, `Synced ${safeName} to ${dest}`);
+    res.json({ ok: true, message: `Synced ${safeName} to ${dest}` });
+  })
+);
+
 export default router;

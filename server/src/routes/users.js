@@ -3,7 +3,8 @@ import express from 'express';
 import { sshExec, mustExec, shellQuote } from '../ssh/pool.js';
 import { detectCapabilities } from '../adapters/detect.js';
 import { readStore, writeStore, appendLog, nowStamp, safeIdent } from '../adapters/kucit-store.js';
-import { requireAuth, wrap } from '../middleware/auth.js';
+import { applyDiskQuota } from '../adapters/quotas.js';
+import { hashApiSecret, requireAuth, wrap } from '../middleware/auth.js';
 
 const router = express.Router();
 router.use(requireAuth);
@@ -13,10 +14,36 @@ router.get(
   wrap(async (req, res) => {
     const caps = await detectCapabilities(req.ssh);
     const meta = caps.hasEngine ? await readStore(req.ssh, 'users', {}) : {};
+    const pkgs = caps.hasEngine ? await readStore(req.ssh, 'packages', {}) : {};
+    const webStore = caps.hasEngine ? await readStore(req.ssh, 'web', {}) : {};
+    const dnsStore = caps.hasEngine ? await readStore(req.ssh, 'dns', {}) : {};
+    const mailStore = caps.hasEngine ? await readStore(req.ssh, 'mail', {}) : {};
+    const dbStore = caps.hasEngine ? await readStore(req.ssh, 'db', {}) : {};
+
+    const countOwned = (storeObj, uname, isRootUser) => {
+      const vals = Object.values(storeObj || {});
+      return vals.filter((item) => {
+        const owner = item?.USER;
+        if (!owner) return isRootUser;
+        return owner === uname;
+      }).length;
+    };
+
     const r = await sshExec(
       req.ssh,
       `awk -F: '($3==0 || ($3>=1000 && $3<65534)){print $1"|"$3"|"$5"|"$6"|"$7}' /etc/passwd`
     );
+    const diskRes = await sshExec(
+      req.ssh,
+      `du -sm /root /home/* 2>/dev/null || true`,
+      { useSudo: true }
+    ).catch(() => ({ stdout: '' }));
+    const diskMap = {};
+    for (const line of diskRes.stdout.trim().split('\n').filter(Boolean)) {
+      const [mbStr, dirPath] = line.split(/\s+/);
+      if (dirPath) diskMap[dirPath] = `${mbStr} MB`;
+    }
+
     const users = r.stdout
       .trim()
       .split('\n')
@@ -24,6 +51,9 @@ router.get(
       .map((line) => {
         const [username, uid, name, home, shell] = line.split('|');
         const m = meta[username] || {};
+        const isRootUser = uid === '0';
+        const pkgName = m.PACKAGE || (isRootUser ? 'default' : 'default');
+        const pkg = pkgs[pkgName] || {};
         return {
           username,
           UID: uid,
@@ -31,16 +61,16 @@ router.get(
           CONTACT: m.CONTACT || '',
           HOME: home,
           SHELL: m.SHELL || shell,
-          PACKAGE: m.PACKAGE || (uid === '0' ? 'system-root' : 'default'),
-          ROLE: m.ROLE || (uid === '0' ? 'admin' : 'user'),
+          PACKAGE: m.PACKAGE || (isRootUser ? 'system-root' : 'default'),
+          ROLE: m.ROLE || (isRootUser ? 'admin' : 'user'),
           SUSPENDED: m.SUSPENDED || 'no',
           NS: m.NS || '',
-          U_WEB_DOMAINS: '-',
-          U_DNS_DOMAINS: '-',
-          U_MAIL_DOMAINS: '-',
-          U_DATABASES: '-',
-          U_DISK: '-',
-          DISK_QUOTA: 'unlimited',
+          U_WEB_DOMAINS: caps.hasEngine ? String(countOwned(webStore, username, isRootUser)) : '-',
+          U_DNS_DOMAINS: caps.hasEngine ? String(countOwned(dnsStore, username, isRootUser)) : '-',
+          U_MAIL_DOMAINS: caps.hasEngine ? String(countOwned(mailStore, username, isRootUser)) : '-',
+          U_DATABASES: caps.hasEngine ? String(countOwned(dbStore, username, isRootUser)) : '-',
+          U_DISK: diskMap[home] || '-',
+          DISK_QUOTA: pkg.DISK_QUOTA || 'unlimited',
         };
       });
     res.json({ mode: caps.hasEngine ? 'kucit' : 'linux', users });
@@ -111,8 +141,12 @@ router.post(
     const caps = await detectCapabilities(req.ssh);
     if (caps.hasEngine) {
       const users = await readStore(req.ssh, 'users', {});
+      const pkgs = await readStore(req.ssh, 'packages', {});
       users[username] = { NAME: name, CONTACT: email, PACKAGE: pkg, ROLE: role, SHELL: resolvedShell, SUSPENDED: 'no', ...nowStamp() };
       await writeStore(req.ssh, 'users', users);
+      if (pkgs[pkg]?.DISK_QUOTA !== undefined) {
+        await applyDiskQuota(req.ssh, username, pkgs[pkg].DISK_QUOTA);
+      }
       await appendLog(req.ssh, req.ssh.username, `Created user ${username}`);
     }
     res.json({ ok: true, message: `User ${username} created successfully` });
@@ -135,6 +169,7 @@ router.put(
     const caps = await detectCapabilities(req.ssh);
     if (caps.hasEngine) {
       const users = await readStore(req.ssh, 'users', {});
+      const pkgs = await readStore(req.ssh, 'packages', {});
       users[username] = {
         ...(users[username] || {}),
         ...(name !== undefined ? { NAME: name } : {}),
@@ -145,6 +180,9 @@ router.put(
         ...(ns !== undefined ? { NS: ns } : {}),
       };
       await writeStore(req.ssh, 'users', users);
+      if (pkg && pkgs[pkg]?.DISK_QUOTA !== undefined) {
+        await applyDiskQuota(req.ssh, username, pkgs[pkg].DISK_QUOTA);
+      }
       await appendLog(req.ssh, req.ssh.username, `Updated user ${username}`);
     }
     res.json({ ok: true, message: `User ${username} updated successfully` });
@@ -272,7 +310,10 @@ router.get(
     const data = await readStore(req.ssh, 'access-keys', {});
     const keys = Object.entries(data)
       .filter(([, k]) => !k.USER || k.USER === req.params.username)
-      .map(([id, k]) => ({ id, ...k }));
+      .map(([id, k]) => {
+        const { SECRET_HASH, ...safe } = k || {};
+        return { id, ...safe };
+      });
     res.json({ keys });
   })
 );
@@ -284,7 +325,14 @@ router.post(
     const id = `kcp_${crypto.randomBytes(6).toString('hex')}`;
     const secret = crypto.randomBytes(24).toString('base64url');
     const data = await readStore(req.ssh, 'access-keys', {});
-    data[id] = { USER: req.params.username, PERMISSIONS: permissions, COMMENT: comment, ...nowStamp() };
+    data[id] = {
+      USER: req.params.username,
+      PERMISSIONS: permissions,
+      COMMENT: comment,
+      SECRET_HASH: hashApiSecret(secret),
+      LAST_USED: '',
+      ...nowStamp(),
+    };
     await writeStore(req.ssh, 'access-keys', data);
     res.json({
       ok: true,
@@ -366,6 +414,14 @@ router.put(
       ...(p.BACKUPS !== undefined ? { BACKUPS: String(p.BACKUPS) } : {}),
     };
     await writeStore(req.ssh, 'packages', pkgs);
+    if (p.DISK_QUOTA !== undefined) {
+      const users = await readStore(req.ssh, 'users', {});
+      for (const [uname, uObj] of Object.entries(users || {})) {
+        if ((uObj?.PACKAGE || 'default') === pkgName) {
+          await applyDiskQuota(req.ssh, uname, p.DISK_QUOTA);
+        }
+      }
+    }
     res.json({ ok: true, message: `Package ${pkgName} updated successfully` });
   })
 );

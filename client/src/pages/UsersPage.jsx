@@ -462,6 +462,7 @@ function AccessKeysModal({ username, onClose }) {
   const toast = useToast();
   const [keys, setKeys] = useState([]);
   const [comment, setComment] = useState('KucitCP');
+  const [permissions, setPermissions] = useState('user');
   const [created, setCreated] = useState('');
 
   const load = useCallback(async () => {
@@ -479,13 +480,18 @@ function AccessKeysModal({ username, onClose }) {
   return (
     <Modal open={Boolean(username)} onClose={onClose} title={`API Access Keys: ${username}`} size="lg">
       <div className="space-y-4">
-        <div className="flex gap-2">
-          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Key label" className="kucit-input text-xs flex-1" />
+        <div className="flex flex-wrap gap-2">
+          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Key label" className="kucit-input text-xs flex-1 min-w-[160px]" />
+          <select value={permissions} onChange={(e) => setPermissions(e.target.value)} className="kucit-input text-xs font-mono w-36">
+            <option value="user">user (read/write)</option>
+            <option value="read-only">read-only</option>
+            <option value="admin">admin</option>
+          </select>
           <button
             onClick={async () => {
               const r = await toast.runTask({
                 pending: 'Creating access key...',
-                task: () => api.post(`/api/users/${encodeURIComponent(username)}/access-keys`, { comment }),
+                task: () => api.post(`/api/users/${encodeURIComponent(username)}/access-keys`, { comment, permissions }),
               });
               if (r.ok) { setCreated(r.data?.result || ''); load(); }
             }}
@@ -495,10 +501,18 @@ function AccessKeysModal({ username, onClose }) {
           </button>
         </div>
         {created && <pre className="p-3 rounded-xl bg-black/80 text-emerald-300 font-mono text-xs overflow-auto">{created}</pre>}
+        <p className="text-[11px] text-[var(--text-muted)]">
+          Authenticate API requests with <code className="font-mono">X-Kucit-Access-Key</code> &amp; <code className="font-mono">X-Kucit-Secret-Key</code> (or Basic auth) alongside an active <code className="font-mono">X-Kucit-Token</code> session. Secrets are stored hashed with scrypt.
+        </p>
         <div className="space-y-2">
           {keys.map((k) => (
-            <div key={k.id} className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-surface-2)]/60 text-xs font-mono">
-              <span>{k.id} • {k.COMMENT}</span>
+            <div key={k.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-surface-2)]/60 text-xs font-mono">
+              <div className="min-w-0">
+                <div className="truncate">{k.id} • {k.COMMENT}</div>
+                <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                  perm: {k.PERMISSIONS || 'user'}{k.LAST_USED ? ` • last used: ${k.LAST_USED.slice(0, 19).replace('T', ' ')}` : ' • never used'}
+                </div>
+              </div>
               <button
                 onClick={async () => {
                   const r = await toast.runTask({
@@ -507,7 +521,7 @@ function AccessKeysModal({ username, onClose }) {
                   });
                   if (r.ok) load();
                 }}
-                className="text-rose-400 p-1 cursor-pointer"
+                className="text-rose-400 p-1 cursor-pointer shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

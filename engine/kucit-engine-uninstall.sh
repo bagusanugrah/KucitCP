@@ -82,15 +82,19 @@ if [[ "$YES" -ne 1 ]]; then
   esac
 fi
 
-# 1. Read DNS and Mail domains BEFORE deleting /usr/local/kucit/data/
+# 1. Read DNS, Mail, and FTP metadata BEFORE deleting /usr/local/kucit/data/
 DNS_DOMAINS=""
 MAIL_DOMAINS=""
+FTP_ENTRIES=""
 if command -v jq >/dev/null 2>&1; then
   if [[ -f "$KUCIT_DATA/dns.json" ]]; then
     DNS_DOMAINS="$(jq -r 'keys[]?' "$KUCIT_DATA/dns.json" 2>/dev/null || true)"
   fi
   if [[ -f "$KUCIT_DATA/mail.json" ]]; then
     MAIL_DOMAINS="$(jq -r 'keys[]?' "$KUCIT_DATA/mail.json" 2>/dev/null || true)"
+  fi
+  if [[ -f "$KUCIT_DATA/web.json" ]]; then
+    FTP_ENTRIES="$(jq -r 'to_entries[] | select(.value.FTP_USER != null and .value.FTP_USER != "") | "\(.value.FTP_USER)|\(.value.DOCUMENT_ROOT // ("/var/www/" + .key))"' "$KUCIT_DATA/web.json" 2>/dev/null || true)"
   fi
 fi
 
@@ -159,6 +163,26 @@ if [[ "$PURGE_MAIL" -eq 1 ]]; then
   echo "✓ Purged Kucit-managed maildirs & OpenDKIM keys"
 else
   echo "• Preserved /var/mail/vhosts/ & /etc/opendkim/keys/ (use --purge-mail to delete)"
+fi
+
+# 5b. Clean KucitCP-managed vsftpd accounts ONLY (never deletes /var/www/* files)
+if [[ -n "$FTP_ENTRIES" ]]; then
+  while IFS='|' read -r ftp_user ftp_root; do
+    [[ -n "$ftp_user" ]] || continue
+    case "$ftp_user" in root|www-data|vmail|nobody|daemon|nginx|apache|mysql|postgres) continue ;; esac
+    if [[ -f /etc/vsftpd.userlist ]]; then
+      sed -i "/^${ftp_user}$/d" /etc/vsftpd.userlist || true
+    fi
+    if id "$ftp_user" >/dev/null 2>&1; then
+      entry="$(getent passwd "$ftp_user" || true)"
+      sh_now="$(printf '%s' "$entry" | cut -d: -f7)"
+      hm_now="$(printf '%s' "$entry" | cut -d: -f6)"
+      if [[ "$sh_now" == "/usr/sbin/nologin" && "$hm_now" == "$ftp_root"* ]]; then
+        userdel "$ftp_user" >/dev/null 2>&1 || true
+      fi
+    fi
+  done <<< "$FTP_ENTRIES"
+  echo "✓ Cleaned KucitCP-managed vsftpd accounts"
 fi
 
 # 6. Remove /usr/local/kucit, /var/log/kucit, and temp scripts

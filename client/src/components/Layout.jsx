@@ -214,7 +214,7 @@ export default function Layout() {
                   onFocus={loadScopeUsers}
                   onChange={(e) => setActiveUser(e.target.value)}
                   className="kucit-input py-1 px-2.5 w-32 font-mono text-xs cursor-pointer"
-                  title="Select owner user label from server users (multi-tenant isolation planned for v1.1.0)"
+                  title="Active user scope for resource ownership metadata, quota checks, and audit logs"
                 >
                   {(scopeUsers.length > 0 ? scopeUsers : [activeUser || session?.username || 'root']).map((u) => (
                     <option key={u} value={u}>

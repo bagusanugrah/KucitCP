@@ -1,7 +1,7 @@
 import express from 'express';
 import { sshExec, mustExec, shellQuote } from '../ssh/pool.js';
 import { detectCapabilities } from '../adapters/detect.js';
-import { readStore, writeStore, appendLog, nowStamp, safeDomain } from '../adapters/kucit-store.js';
+import { readStore, writeStore, appendLog, nowStamp, safeDomain, safeIdent } from '../adapters/kucit-store.js';
 import { buildTemplateRecords, syncBindZone } from './dns.js';
 import { checkQuota } from '../adapters/quotas.js';
 import { requireAuth, wrap } from '../middleware/auth.js';
@@ -181,6 +181,114 @@ async function applyHtpasswd(session, domain, user, pass) {
   return { hasHtpasswd: check.stdout.trim() === 'yes', authUser: user };
 }
 
+async function removeFtpAccount(session, ftpUser, docroot) {
+  if (!ftpUser) return;
+  const protectedUsers = new Set(['root', 'www-data', 'vmail', 'nobody', 'daemon', 'nginx', 'apache', 'mysql', 'postgres']);
+  if (protectedUsers.has(ftpUser)) return;
+  const usersStore = await readStore(session, 'users', {}).catch(() => ({}));
+  if (usersStore[ftpUser]) return;
+  const safeUser = String(ftpUser).replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!safeUser) return;
+  await sshExec(
+    session,
+    `
+    if [ -f /etc/vsftpd.userlist ]; then
+      sed -i "/^${safeUser}$/d" /etc/vsftpd.userlist || true
+    fi
+    if id ${shellQuote(safeUser)} >/dev/null 2>&1; then
+      ENTRY="$(getent passwd ${shellQuote(safeUser)} || true)"
+      SHELL_NOW="$(printf '%s' "$ENTRY" | cut -d: -f7)"
+      HOME_NOW="$(printf '%s' "$ENTRY" | cut -d: -f6)"
+      if [ "$SHELL_NOW" = "/usr/sbin/nologin" ] && [ "$HOME_NOW" = ${shellQuote(docroot)} ]; then
+        userdel ${shellQuote(safeUser)} >/dev/null 2>&1 || true
+      fi
+    fi
+    `,
+    { useSudo: true }
+  );
+}
+
+async function applyFtpAccount(session, domain, currentFtpUser, requestedUser, requestedPass, docroot) {
+  const nextUserRaw = requestedUser === undefined ? currentFtpUser : String(requestedUser || '').trim();
+  if (!nextUserRaw) {
+    if (currentFtpUser) {
+      await removeFtpAccount(session, currentFtpUser, docroot);
+    }
+    return '';
+  }
+  const ftpUser = safeIdent(nextUserRaw, 'FTP username');
+  const protectedUsers = new Set(['root', 'www-data', 'vmail', 'nobody', 'daemon', 'nginx', 'apache', 'mysql', 'postgres']);
+  if (protectedUsers.has(ftpUser)) {
+    throw new Error(`FTP username "${ftpUser}" is reserved by the system`);
+  }
+  const hasVsftpd = await sshExec(session, 'command -v vsftpd >/dev/null 2>&1 && echo yes || echo no', { useSudo: true });
+  if (hasVsftpd.stdout.trim() !== 'yes') {
+    throw new Error('vsftpd is not installed on this server. Install vsftpd first (e.g. apt install vsftpd) or use SFTP File Manager.');
+  }
+  const existingCheck = await sshExec(session, `id ${shellQuote(ftpUser)} >/dev/null 2>&1 && echo yes || echo no`, { useSudo: true });
+  const isNew = existingCheck.stdout.trim() !== 'yes';
+  if (isNew && !requestedPass) {
+    throw new Error('FTP password is required when creating a new FTP user');
+  }
+  if (isNew) {
+    const usersStore = await readStore(session, 'users', {}).catch(() => ({}));
+    if (usersStore[ftpUser]) {
+      throw new Error(`FTP username "${ftpUser}" conflicts with an existing panel user`);
+    }
+  }
+  if (currentFtpUser && currentFtpUser !== ftpUser) {
+    await removeFtpAccount(session, currentFtpUser, docroot);
+  }
+  await mustExec(
+    session,
+    `
+    set -e
+    mkdir -p ${shellQuote(docroot)}
+    grep -qxF '/usr/sbin/nologin' /etc/shells 2>/dev/null || echo '/usr/sbin/nologin' >> /etc/shells
+    if ! id ${shellQuote(ftpUser)} >/dev/null 2>&1; then
+      useradd -M -d ${shellQuote(docroot)} -s /usr/sbin/nologin -c ${shellQuote(`KucitCP FTP (${domain})`)} ${shellQuote(ftpUser)}
+    else
+      ENTRY="$(getent passwd ${shellQuote(ftpUser)})"
+      SHELL_NOW="$(printf '%s' "$ENTRY" | cut -d: -f7)"
+      HOME_NOW="$(printf '%s' "$ENTRY" | cut -d: -f6)"
+      if [ "$SHELL_NOW" != "/usr/sbin/nologin" ] || [ "$HOME_NOW" != ${shellQuote(docroot)} ]; then
+        echo "FTP username already belongs to a different system account" >&2
+        exit 1
+      fi
+    fi
+    touch /etc/vsftpd.userlist
+    grep -qxF ${shellQuote(ftpUser)} /etc/vsftpd.userlist || echo ${shellQuote(ftpUser)} >> /etc/vsftpd.userlist
+    if [ -f /etc/vsftpd.conf ] && ! grep -q '^# KucitCP managed vsftpd$' /etc/vsftpd.conf; then
+      cp -n /etc/vsftpd.conf /etc/vsftpd.conf.kucitbak 2>/dev/null || true
+      cat >> /etc/vsftpd.conf <<'VSFTPD_EOF'
+
+# KucitCP managed vsftpd
+local_enable=YES
+write_enable=YES
+chroot_local_user=YES
+allow_writeable_chroot=YES
+userlist_enable=YES
+userlist_file=/etc/vsftpd.userlist
+userlist_deny=NO
+VSFTPD_EOF
+    fi
+    systemctl enable --now vsftpd >/dev/null 2>&1 || true
+    systemctl reload vsftpd >/dev/null 2>&1 || systemctl restart vsftpd >/dev/null 2>&1 || true
+    `,
+    { useSudo: true },
+    'Failed to configure vsftpd FTP user'
+  );
+  if (requestedPass) {
+    await mustExec(
+      session,
+      'chpasswd',
+      { useSudo: true, stdinData: `${ftpUser}:${requestedPass}\n` },
+      'Failed to set FTP user password'
+    );
+  }
+  return ftpUser;
+}
+
 router.get(
   '/',
   wrap(async (req, res) => {
@@ -274,6 +382,7 @@ router.get(
         REDIRECT_CODE: '301',
         CUSTOM_DOCROOT: '',
         AUTH_USER: '',
+        FTP_USER: '',
         SUSPENDED: 'no',
         ...(existing || {}),
       },
@@ -439,6 +548,18 @@ router.put(
     );
     next.AUTH_USER = authUser || '';
 
+    const docrootNow = resolveDocroot(next);
+    if (body.ftpUser !== undefined || body.ftpPass) {
+      next.FTP_USER = await applyFtpAccount(
+        req.ssh,
+        domain,
+        current.FTP_USER || '',
+        body.ftpUser,
+        body.ftpPass || '',
+        docrootNow
+      );
+    }
+
     const phpSocket = nextTpl === 'no-php' || nextTpl === 'spa'
       ? null
       : await detectDefaultPhpSocket(req.ssh, next.BACKEND);
@@ -576,6 +697,10 @@ router.delete(
     const caps = await detectCapabilities(req.ssh);
     if (caps.hasEngine) {
       const store = await readStore(req.ssh, 'web', {});
+      const prev = store[domain];
+      if (prev?.FTP_USER) {
+        await removeFtpAccount(req.ssh, prev.FTP_USER, resolveDocroot(prev)).catch(() => {});
+      }
       delete store[domain];
       await writeStore(req.ssh, 'web', store);
       const apps = await readStore(req.ssh, 'apps', {});

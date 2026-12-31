@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, Plus, RefreshCw, RotateCcw, Trash2, Settings2, Download } from 'lucide-react';
+import { Archive, Plus, RefreshCw, RotateCcw, Trash2, Settings2, Download, CloudUpload } from 'lucide-react';
 import { api, getToken } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -16,6 +16,7 @@ export default function BackupsPage() {
   const [loading, setLoading] = useState(true);
   const [restoreTarget, setRestoreTarget] = useState(null);
   const [exclOpen, setExclOpen] = useState(false);
+  const [remoteOpen, setRemoteOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [restoreOpts, setRestoreOpts] = useState({ web: 'yes', dns: 'yes', mail: 'yes', db: 'yes', cron: 'yes', udir: 'yes' });
 
@@ -62,9 +63,24 @@ export default function BackupsPage() {
             <Download className="w-4 h-4" />
           </a>
           {capabilities?.hasEngine && (
-            <button onClick={() => setRestoreTarget(r.backup)} className="p-1.5 rounded-lg hover:bg-emerald-500/15 text-[var(--text-muted)] hover:text-emerald-400 cursor-pointer" title="Restore">
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            <>
+              <button
+                onClick={async () => {
+                  await toast.runTask({
+                    pending: `Syncing ${r.backup} offsite...`,
+                    errorPrefix: 'Offsite sync failed',
+                    task: () => api.post(`/api/backups/${encodeURIComponent(r.backup)}/sync`, { user: activeUser }),
+                  });
+                }}
+                className="p-1.5 rounded-lg hover:bg-brand-500/15 text-[var(--text-muted)] hover:text-brand-400 cursor-pointer"
+                title="Sync Offsite (Rclone/SFTP)"
+              >
+                <CloudUpload className="w-4 h-4" />
+              </button>
+              <button onClick={() => setRestoreTarget(r.backup)} className="p-1.5 rounded-lg hover:bg-emerald-500/15 text-[var(--text-muted)] hover:text-emerald-400 cursor-pointer" title="Restore">
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </>
           )}
           <button onClick={() => setDeleteTarget(r.backup)} className="p-1.5 rounded-lg hover:bg-rose-500/15 text-[var(--text-muted)] hover:text-rose-400 cursor-pointer" title="Delete">
             <Trash2 className="w-4 h-4" />
@@ -86,7 +102,10 @@ export default function BackupsPage() {
         </div>
         <div className="flex items-center gap-2">
           {capabilities?.hasEngine && (
-            <button onClick={() => setExclOpen(true)} className="kucit-btn-ghost"><Settings2 className="w-4 h-4" />Exclusions</button>
+            <>
+              <button onClick={() => setRemoteOpen(true)} className="kucit-btn-ghost"><CloudUpload className="w-4 h-4" />Remote Sync</button>
+              <button onClick={() => setExclOpen(true)} className="kucit-btn-ghost"><Settings2 className="w-4 h-4" />Exclusions</button>
+            </>
           )}
           <button onClick={load} className="kucit-btn-ghost"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh</button>
           <button onClick={createBackup} className="kucit-btn-primary"><Plus className="w-4 h-4" />Create Backup</button>
@@ -130,6 +149,22 @@ export default function BackupsPage() {
         </div>
       </Modal>
 
+      <Modal open={remoteOpen} onClose={() => setRemoteOpen(false)} title="Offsite Backup Sync (Rclone / SFTP)" size="md">
+        {remoteOpen && (
+          <ConfigLoader
+            deps={[activeUser]}
+            loader={() => api.get(`/api/backups/remote?user=${encodeURIComponent(activeUser)}`)}
+          >
+            {(res) => (
+              <RemoteSyncForm
+                initial={res.remote || {}}
+                onDone={() => setRemoteOpen(false)}
+              />
+            )}
+          </ConfigLoader>
+        )}
+      </Modal>
+
       <Modal open={exclOpen} onClose={() => setExclOpen(false)} title="Backup Exclusions" size="md">
         {exclOpen && (
           <ConfigLoader
@@ -163,6 +198,70 @@ export default function BackupsPage() {
         }}
       />
     </div>
+  );
+}
+
+function RemoteSyncForm({ initial, onDone }) {
+  const toast = useToast();
+  const [form, setForm] = useState({
+    provider: initial.provider || 'rclone',
+    target: initial.target || '',
+    host: initial.host || '',
+    port: initial.port || '22',
+    user: initial.user || '',
+    path: initial.path || '/backups',
+  });
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const r = await toast.runTask({
+          pending: 'Saving offsite backup config...',
+          task: () => api.put('/api/backups/remote', form),
+        });
+        if (r.ok) onDone();
+      }}
+      className="space-y-3"
+    >
+      <div className="space-y-1">
+        <label className="text-xs font-semibold text-[var(--text-muted)]">Provider</label>
+        <select value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} className="kucit-input font-mono text-xs">
+          <option value="rclone">Rclone (S3 / R2 / B2 / Drive / SFTP)</option>
+          <option value="sftp">Direct SFTP / SCP (key auth)</option>
+        </select>
+      </div>
+      {form.provider === 'rclone' ? (
+        <div className="space-y-1">
+          <label className="text-xs font-semibold text-[var(--text-muted)]">Rclone Target</label>
+          <input required value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} placeholder="s3remote:my-bucket/kucitcp" className="kucit-input font-mono text-xs" />
+          <p className="text-[11px] text-[var(--text-muted)]">Requires <code className="font-mono">rclone</code> installed and configured on the target VPS.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-[var(--text-muted)]">Remote Host</label>
+            <input required value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} placeholder="backup.example.com" className="kucit-input font-mono text-xs" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-[var(--text-muted)]">SSH Port</label>
+            <input value={form.port} onChange={(e) => setForm({ ...form, port: e.target.value })} placeholder="22" className="kucit-input font-mono text-xs" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-[var(--text-muted)]">Username</label>
+            <input required value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} placeholder="backup" className="kucit-input font-mono text-xs" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-[var(--text-muted)]">Remote Path</label>
+            <input required value={form.path} onChange={(e) => setForm({ ...form, path: e.target.value })} placeholder="/backups/kucitcp" className="kucit-input font-mono text-xs" />
+          </div>
+          <p className="sm:col-span-2 text-[11px] text-[var(--text-muted)]">Uses <code className="font-mono">scp -o BatchMode=yes</code> (configure SSH key auth from the VPS to the remote host).</p>
+        </div>
+      )}
+      <div className="flex justify-end gap-2 pt-2">
+        <button type="button" onClick={onDone} className="kucit-btn-ghost">Close</button>
+        <button type="submit" className="kucit-btn-primary">Save Remote Config</button>
+      </div>
+    </form>
   );
 }
 

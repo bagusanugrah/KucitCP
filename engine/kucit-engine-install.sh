@@ -65,6 +65,9 @@ if command -v apt-get >/dev/null 2>&1; then
     postfix \
     dovecot-imapd dovecot-pop3d dovecot-lmtpd \
     opendkim opendkim-tools 2>/dev/null || echo "⚠️  Mail stack packages skipped (insufficient RAM or unavailable)."
+
+  echo "→ Installing FTP server (vsftpd — optional)..."
+  apt-get install -y vsftpd 2>/dev/null || echo "⚠️  vsftpd skipped (unavailable)."
 elif command -v dnf >/dev/null 2>&1; then
   echo "→ Installing core stack via dnf..."
   dnf install -y nginx certbot python3-certbot-nginx mariadb-server bind fail2ban cronie curl jq tar gzip ca-certificates php-fpm php-mysqlnd
@@ -164,6 +167,7 @@ init_json "$KUCIT_DATA/ips.json" '{}'
 init_json "$KUCIT_DATA/apps.json" '{}'
 init_json "$KUCIT_DATA/access-keys.json" '{}'
 init_json "$KUCIT_DATA/exclusions.json" '{}'
+init_json "$KUCIT_DATA/backup-remote.json" '{}'
 init_json "$KUCIT_DATA/notifications.json" '{}'
 init_json "$KUCIT_DATA/logs.json" "[]"
 
@@ -225,6 +229,9 @@ if command -v ufw >/dev/null 2>&1; then
   for mp in 25 110 143 465 587 993 995; do
     ufw allow "${mp}/tcp" >/dev/null 2>&1 || true
   done
+  if command -v vsftpd >/dev/null 2>&1; then
+    ufw allow 21/tcp >/dev/null 2>&1 || true
+  fi
 fi
 
 # Create kucit-engine helper binary for version check
