@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Check, Terminal } from 'lucide-react';
+import { Copy, Check, Terminal, MousePointerClick } from 'lucide-react';
 
 const TABS = [
   {
@@ -19,8 +19,9 @@ const TABS = [
   {
     id: 'bat',
     label: 'Windows (1-Click)',
-    cmd: `install.bat`,
-    note: 'Clone or download the ZIP, extract it, and double-click install.bat — no terminal commands required.',
+    cmd: '',
+    isGui: true,
+    note: 'Auto-installs Node.js 22 LTS via winget (MSI fallback), adds a Desktop shortcut, and opens your browser automatically.',
   },
   {
     id: 'manual',
@@ -60,19 +61,29 @@ export function InstallTabs() {
           </button>
         ))}
       </div>
-      <div className="p-4 bg-[var(--code-bg)] text-[var(--code-fg)] flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 font-mono text-xs sm:text-sm overflow-x-auto">
-          <Terminal className="w-4 h-4 text-copper-400 shrink-0" />
-          <code className="whitespace-nowrap">{current.cmd}</code>
+      {current.isGui ? (
+        <div className="p-4 bg-[var(--surface)] text-[var(--fg)] flex items-start gap-3">
+          <MousePointerClick className="w-4 h-4 text-copper-500 shrink-0 mt-0.5" />
+          <p className="text-xs sm:text-sm leading-relaxed">
+            Download the repository ZIP (or release archive), extract the folder, and double-click{' '}
+            <strong className="font-semibold">install.bat</strong> — no terminal commands required.
+          </p>
         </div>
-        <button
-          onClick={onCopy}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white shrink-0 cursor-pointer"
-        >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-      </div>
+      ) : (
+        <div className="p-4 bg-[var(--code-bg)] text-[var(--code-fg)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 font-mono text-xs sm:text-sm overflow-x-auto">
+            <Terminal className="w-4 h-4 text-copper-400 shrink-0" />
+            <code className="whitespace-nowrap">{current.cmd}</code>
+          </div>
+          <button
+            onClick={onCopy}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white shrink-0 cursor-pointer"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      )}
       <div className="px-4 py-2.5 text-xs text-[var(--muted)] border-t border-[var(--border)]">
         {current.note}
       </div>
