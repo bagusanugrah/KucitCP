@@ -52,7 +52,16 @@ export function Footer() {
       </div>
 
       <div className="border-t border-[var(--border)] py-5 px-4 sm:px-6 text-center text-xs text-[var(--muted)]">
-        © {new Date().getFullYear()} KucitCP · Open-source local SSH server control deck by bagusanugrah.
+        © {new Date().getFullYear()} KucitCP · Open-source local SSH server control deck by{' '}
+        <a
+          href="https://github.com/bagusanugrah"
+          target="_blank"
+          rel="noreferrer"
+          className="text-[var(--fg)]/85 hover:text-copper-400 underline decoration-copper-500/40 underline-offset-2 transition-colors font-medium"
+        >
+          Bagus Anugrah
+        </a>
+        .
       </div>
     </footer>
   );
