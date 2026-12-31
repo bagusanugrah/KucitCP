@@ -89,10 +89,11 @@ export function Navbar() {
               href="https://github.com/bagusanugrah/KucitCP"
               target="_blank"
               rel="noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-copper-500/40 text-xs font-semibold transition-colors"
+              aria-label="GitHub repository"
+              className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-copper-500/40 text-xs font-semibold transition-colors"
             >
               <Github className="w-4 h-4" />
-              GitHub
+              <span className="hidden sm:inline">GitHub</span>
             </a>
 
             <button
@@ -126,6 +127,16 @@ export function Navbar() {
             >
               Search Docs (⌘K)
             </button>
+            <a
+              href="https://github.com/bagusanugrah/KucitCP"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium hover:bg-[var(--surface-2)]"
+            >
+              <Github className="w-4 h-4" />
+              GitHub
+            </a>
           </div>
         )}
       </header>
