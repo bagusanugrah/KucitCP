@@ -350,7 +350,7 @@ export function UsersPreviewPanel() {
             </thead>
             <tbody className="divide-y divide-white/[0.05] text-[10px]">
               {[
-                { u: 'root', sub: 'root • /bin/bash', pkg: 'system-root', role: 'admin', web: '2', db: '2', disk: '42 MB / unlimited' },
+                { u: 'root', sub: 'root • /bin/bash', pkg: 'system-root', role: 'admin', web: '3', db: '2', disk: '42 MB / unlimited' },
                 { u: 'ubuntu', sub: 'Ubuntu • /bin/bash', pkg: 'default', role: 'user', web: '0', db: '0', disk: '1 MB / unlimited' },
                 { u: 'vmail', sub: 'vmail • /usr/sbin/nologin', pkg: 'default', role: 'user', web: '0', db: '0', disk: '- / unlimited' },
               ].map((r) => (

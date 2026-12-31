@@ -282,14 +282,14 @@ export function InteractivePreview() {
                 {/* 8-column resource counters */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
                   {[
-                    { label: 'Web Domains', val: '12', icon: Globe, color: 'text-copper-400' },
-                    { label: 'DNS Zones', val: '9', icon: Network, color: 'text-cyan-400' },
-                    { label: 'Mail Domains', val: '4', icon: Mail, color: 'text-emerald-400' },
-                    { label: 'Databases', val: '14', icon: Database, color: 'text-amber-400' },
-                    { label: 'Users', val: '2', icon: Users, color: 'text-indigo-400' },
-                    { label: 'Cron Jobs', val: '5', icon: Clock, color: 'text-fuchsia-400' },
-                    { label: 'Backups', val: '6', icon: Archive, color: 'text-teal-400' },
-                    { label: 'Firewall Rules', val: '8', icon: Shield, color: 'text-rose-400' },
+                    { label: 'Web Domains', val: '3', icon: Globe, color: 'text-copper-400' },
+                    { label: 'DNS Zones', val: '2', icon: Network, color: 'text-cyan-400' },
+                    { label: 'Mail Domains', val: '1', icon: Mail, color: 'text-emerald-400' },
+                    { label: 'Databases', val: '2', icon: Database, color: 'text-amber-400' },
+                    { label: 'Users', val: '3', icon: Users, color: 'text-indigo-400' },
+                    { label: 'Cron Jobs', val: '2', icon: Clock, color: 'text-fuchsia-400' },
+                    { label: 'Backups', val: '2', icon: Archive, color: 'text-teal-400' },
+                    { label: 'Firewall Rules', val: '3', icon: Shield, color: 'text-rose-400' },
                   ].map(({ label, val, icon: Icon, color }) => (
                     <div key={label} className="rounded-xl bg-[#111216] border border-white/[0.07] p-2.5 space-y-1">
                       <Icon className={`w-3.5 h-3.5 ${color}`} />
