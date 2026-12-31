@@ -11,6 +11,7 @@ export function AuthProvider({ children }) {
   const [activeUser, setActiveUser] = useState('root');
   const [checking, setChecking] = useState(true);
   const [connected, setConnected] = useState(false);
+  const lastCapsFetchRef = React.useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -55,6 +56,7 @@ export function AuthProvider({ children }) {
       setCapabilities(res.capabilities);
       setConnected(true);
       setChecking(false);
+      lastCapsFetchRef.current = Date.now();
       return true;
     } catch {
       setToken('');
@@ -92,6 +94,7 @@ export function AuthProvider({ children }) {
     setCapabilities(res.capabilities);
     setConnected(true);
     setActiveUser(res.session?.username || 'root');
+    lastCapsFetchRef.current = Date.now();
     return res;
   };
 
@@ -107,7 +110,13 @@ export function AuthProvider({ children }) {
     navigate('/login', { replace: true });
   };
 
-  const refreshCapabilities = useCallback(() => checkSession(true), [checkSession]);
+  const refreshCapabilities = useCallback(() => {
+    // Avoid redundant ping + capability scan right after login or initial check
+    if (Date.now() - lastCapsFetchRef.current < 8_000) {
+      return Promise.resolve(true);
+    }
+    return checkSession(true);
+  }, [checkSession]);
 
   return (
     <AuthContext.Provider

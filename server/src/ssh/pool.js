@@ -135,6 +135,7 @@ export async function createSession({
     connected: true,
     connectedAt: new Date().toISOString(),
     lastActive: Date.now(),
+    pingFailures: 0,
     capabilities: null,
   };
 
@@ -272,9 +273,12 @@ export async function sshExec(session, command, { useSudo = false, timeoutMs = 4
       session.client.exec(finalCmd, (err, stream) => {
         if (err) {
           const msg = err.message || '';
-          if (/Not connected|Channel open failure|closed|Connection lost|ECONNRESET/i.test(msg)) {
+          if (/Not connected|closed|Connection lost|ECONNRESET/i.test(msg)) {
             session.connected = false;
             return finish(reject, new SshDisconnectError('SSH connection to the server was lost'));
+          }
+          if (/Channel open failure/i.test(msg)) {
+            return finish(reject, new Error('Server SSH channel limit reached briefly — please retry in a moment.'));
           }
           return finish(reject, err);
         }
@@ -299,6 +303,7 @@ export async function sshExec(session, command, { useSudo = false, timeoutMs = 4
           if (!session.connected && code === undefined) {
             return finish(reject, new SshDisconnectError());
           }
+          session.pingFailures = 0;
           finish(resolve, {
             code: code ?? 0,
             stdout,
@@ -332,11 +337,28 @@ export async function mustExec(session, command, opts = {}, errorFallback = 'Ser
 export async function sshPing(session) {
   if (!session?.connected) return false;
   try {
-    const res = await sshExec(session, 'echo KUCIT_OK', { timeoutMs: 7000 });
-    return res.code === 0 && res.stdout.includes('KUCIT_OK');
-  } catch {
-    session.connected = false;
-    return false;
+    const res = await sshExec(session, 'echo KUCIT_OK', { timeoutMs: 15_000 });
+    if (res.code === 0 && res.stdout.includes('KUCIT_OK')) {
+      session.pingFailures = 0;
+      return true;
+    }
+    session.pingFailures = (session.pingFailures || 0) + 1;
+    if (session.pingFailures >= 2) {
+      session.connected = false;
+      return false;
+    }
+    return true;
+  } catch (err) {
+    if (err instanceof SshDisconnectError) {
+      session.connected = false;
+      return false;
+    }
+    session.pingFailures = (session.pingFailures || 0) + 1;
+    if (session.pingFailures >= 2) {
+      session.connected = false;
+      return false;
+    }
+    return true;
   }
 }
 

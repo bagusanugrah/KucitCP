@@ -94,7 +94,7 @@ export function handleRouteError(res, err) {
     });
   }
   const msg = err?.message || 'A server error occurred';
-  if (/Not connected|Channel open failure|Connection lost|ECONNRESET|socket hang up/i.test(msg)) {
+  if (/Not connected|Connection lost|ECONNRESET|socket hang up/i.test(msg)) {
     return res.status(503).json({
       error: 'SSH connection to the server was lost.',
       code: 'SSH_DISCONNECTED',
