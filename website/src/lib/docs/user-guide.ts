@@ -149,11 +149,11 @@ export const USER_GUIDE_PAGES: DocPage[] = [
           'Optionally select or type an **IP Address** (leave blank for automatic).',
           'Optionally add comma-separated **Aliases** (e.g. `www.example.com`).',
           {
-            text: 'Toggle the automation checkboxes as needed:',
+            text: 'Toggle the automation checkboxes as needed (all unchecked by default):',
             subitems: [
-              '**Auto-create DNS zone** — creates a real Bind9 zone using the `default` template in `dns.json` and `/etc/bind/zones/db.<domain>`.',
+              '**Auto-create DNS zone** — creates a real Bind9 zone using the `default` template in `dns.json` and `/etc/bind/zones/db.<domain>`. Skip if DNS is managed externally (e.g. Cloudflare).',
               '**Auto-create mail domain** — creates a mail domain metadata entry in `mail.json`.',
-              "**Enable Let's Encrypt SSL** — runs `certbot --nginx -d <domain> --non-interactive --agree-tos --register-unsafely-without-email` immediately after creating the vhost (`120s` timeout).",
+              "**Enable Let's Encrypt SSL** — runs `certbot --nginx -d <domain> --non-interactive --agree-tos --register-unsafely-without-email` immediately after creating the vhost (`120s` timeout). If Certbot fails (for example behind NAT or before DNS propagates), the domain remains saved and KucitCP shows an amber **warning toast** instead of an error.",
             ],
           },
           'Click **Save Domain**. KucitCP writes `/etc/nginx/sites-available/<domain>`, symlinks it into `sites-enabled/`, tests with `nginx -t`, and reloads Nginx.',

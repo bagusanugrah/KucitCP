@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
       prev.map((t) => (t.id === id ? { ...t, ...patch } : t))
     );
     if (patch.type && patch.type !== 'loading') {
-      const duration = patch.duration ?? (patch.type === 'error' ? 6500 : 4200);
+      const duration = patch.duration ?? (patch.type === 'error' ? 6500 : patch.type === 'warning' ? 7500 : 4200);
       setTimeout(() => dismiss(id), duration);
     }
   }, [dismiss]);
@@ -37,11 +37,20 @@ export function ToastProvider({ children }) {
       const id = push({ type: 'loading', title: pending, message: 'Please wait while the operation completes...' });
       try {
         const res = await task();
-        update(id, {
-          type: 'success',
-          title: success || res?.message || 'Saved successfully',
-          message: res?.message && success ? res.message : '',
-        });
+        if (res?.warning) {
+          update(id, {
+            type: 'warning',
+            title: res.message || success || 'Saved with warning',
+            message: res.warning,
+            duration: 7500,
+          });
+        } else {
+          update(id, {
+            type: 'success',
+            title: success || res?.message || 'Saved successfully',
+            message: res?.message && success ? res.message : '',
+          });
+        }
         return { ok: true, data: res };
       } catch (err) {
         update(id, {
@@ -65,6 +74,7 @@ export function ToastProvider({ children }) {
           const styles = {
             loading: 'border-brand-500/40 bg-[var(--bg-surface)]',
             success: 'border-emerald-500/40 bg-[var(--bg-surface)]',
+            warning: 'border-amber-500/50 bg-[var(--bg-surface)]',
             error: 'border-rose-500/50 bg-[var(--bg-surface)]',
             info: 'border-cyan-500/40 bg-[var(--bg-surface)]',
           }[t.type] || 'border-[var(--border-subtle)] bg-[var(--bg-surface)]';
@@ -77,6 +87,7 @@ export function ToastProvider({ children }) {
               <div className="mt-0.5 shrink-0">
                 {t.type === 'loading' && <Loader2 className="w-5 h-5 text-brand-500 animate-spin" />}
                 {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
+                {t.type === 'warning' && <AlertTriangle className="w-5 h-5 text-amber-400" />}
                 {t.type === 'error' && <AlertTriangle className="w-5 h-5 text-rose-500" />}
                 {t.type === 'info' && <Info className="w-5 h-5 text-cyan-500" />}
               </div>

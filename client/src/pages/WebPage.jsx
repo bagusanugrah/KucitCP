@@ -340,7 +340,7 @@ function AddWebModal({ open, onClose, user, ips, onSaved }) {
   const [domain, setDomain] = useState('');
   const [ip, setIp] = useState('');
   const [aliases, setAliases] = useState('');
-  const [createDns, setCreateDns] = useState(true);
+  const [createDns, setCreateDns] = useState(false);
   const [createMail, setCreateMail] = useState(false);
   const [letsencrypt, setLetsencrypt] = useState(false);
 
@@ -355,6 +355,9 @@ function AddWebModal({ open, onClose, user, ips, onSaved }) {
     if (res.ok) {
       setDomain('');
       setAliases('');
+      setCreateDns(false);
+      setCreateMail(false);
+      setLetsencrypt(false);
       onClose();
       onSaved();
     }
@@ -380,19 +383,24 @@ function AddWebModal({ open, onClose, user, ips, onSaved }) {
             <input value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="www.example.com" className="kucit-input font-mono" />
           </div>
         </div>
-        <div className="flex flex-wrap gap-4 pt-1 text-xs">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={createDns} onChange={(e) => setCreateDns(e.target.checked)} className="accent-orange-500" />
-            Auto-create DNS zone
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={createMail} onChange={(e) => setCreateMail(e.target.checked)} className="accent-orange-500" />
-            Auto-create mail domain
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={letsencrypt} onChange={(e) => setLetsencrypt(e.target.checked)} className="accent-orange-500" />
-            Enable Let&apos;s Encrypt SSL
-          </label>
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap gap-4 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={createDns} onChange={(e) => setCreateDns(e.target.checked)} className="accent-orange-500" />
+              Auto-create DNS zone
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={createMail} onChange={(e) => setCreateMail(e.target.checked)} className="accent-orange-500" />
+              Auto-create mail domain
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={letsencrypt} onChange={(e) => setLetsencrypt(e.target.checked)} className="accent-orange-500" />
+              Enable Let&apos;s Encrypt SSL
+            </label>
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Enable only what you need (skip DNS if using Cloudflare; skip Let&apos;s Encrypt if port 80 is behind NAT).
+          </p>
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="kucit-btn-ghost">Cancel</button>

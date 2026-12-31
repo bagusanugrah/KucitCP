@@ -485,23 +485,39 @@ router.post(
       await appendLog(req.ssh, user, `Added web domain ${domain}`);
     }
 
+    let sslWarning = '';
     if (letsencrypt) {
-      await mustExec(
-        req.ssh,
-        `certbot --nginx -d ${shellQuote(domain)} --non-interactive --agree-tos --register-unsafely-without-email`,
-        { useSudo: true, timeoutMs: 120_000 },
-        'Domain created, but Certbot SSL failed'
-      );
-      if (caps.hasEngine) {
-        const store = await readStore(req.ssh, 'web', {});
-        if (store[domain]) {
-          store[domain].SSL = 'yes';
-          store[domain].LETSENCRYPT = 'yes';
-          store[domain].SSL_CERT = `/etc/letsencrypt/live/${domain}/fullchain.pem`;
-          store[domain].SSL_KEY = `/etc/letsencrypt/live/${domain}/privkey.pem`;
-          await writeStore(req.ssh, 'web', store);
+      try {
+        await mustExec(
+          req.ssh,
+          `certbot --nginx -d ${shellQuote(domain)} --non-interactive --agree-tos --register-unsafely-without-email`,
+          { useSudo: true, timeoutMs: 120_000 },
+          'Certbot SSL failed'
+        );
+        if (caps.hasEngine) {
+          const store = await readStore(req.ssh, 'web', {});
+          if (store[domain]) {
+            store[domain].SSL = 'yes';
+            store[domain].LETSENCRYPT = 'yes';
+            store[domain].SSL_CERT = `/etc/letsencrypt/live/${domain}/fullchain.pem`;
+            store[domain].SSL_KEY = `/etc/letsencrypt/live/${domain}/privkey.pem`;
+            await writeStore(req.ssh, 'web', store);
+          }
+        }
+      } catch (sslErr) {
+        if (sslErr?.code === 'SSH_DISCONNECTED') throw sslErr;
+        sslWarning = sslErr?.message || 'Certbot SSL challenge failed. Ensure DNS points to this server and port 80 is reachable.';
+        if (caps.hasEngine) {
+          await appendLog(req.ssh, user, `Added ${domain}, but Let's Encrypt SSL failed`);
         }
       }
+    }
+    if (sslWarning) {
+      return res.json({
+        ok: true,
+        message: `Domain ${domain} added, but SSL was skipped`,
+        warning: sslWarning,
+      });
     }
     res.json({ ok: true, message: `Domain ${domain} added successfully` });
   })
