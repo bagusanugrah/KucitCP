@@ -58,8 +58,10 @@ router.get(
   })
 );
 
+const ALLOWED_DNS_TEMPLATES = ['default', 'child-ns'];
+
 router.get('/templates', (_req, res) => {
-  res.json({ templates: ['default', 'child-ns'] });
+  res.json({ templates: ALLOWED_DNS_TEMPLATES });
 });
 
 router.get(
@@ -77,8 +79,11 @@ router.post(
   '/',
   wrap(async (req, res) => {
     const domain = safeDomain(req.body?.domain);
-    const { ip, ns = '' } = req.body || {};
+    const { ip, ns = '', tpl = 'default' } = req.body || {};
     if (!ip) throw new Error('IP address is required');
+    if (!ALLOWED_DNS_TEMPLATES.includes(tpl)) {
+      throw new Error(`Invalid DNS template: ${tpl}`);
+    }
     const store = await readStore(req.ssh, 'dns', {});
     const nsList = String(ns || `ns1.${domain},ns2.${domain}`)
       .split(/[,\s]+/)
@@ -91,7 +96,7 @@ router.post(
       const id = String(idx + 3);
       records[id] = { id, RECORD: '@', TYPE: 'NS', VALUE: n.endsWith('.') ? n : `${n}.`, PRIORITY: '', TTL: '14400' };
     });
-    store[domain] = { IP: ip, TPL: 'default', SOA: nsList[0] || `ns1.${domain}`, TTL: '14400', DNSSEC: 'no', SUSPENDED: 'no', records, ...nowStamp() };
+    store[domain] = { IP: ip, TPL: tpl, SOA: nsList[0] || `ns1.${domain}`, TTL: '14400', DNSSEC: 'no', SUSPENDED: 'no', records, ...nowStamp() };
     await writeStore(req.ssh, 'dns', store);
     await syncBindZone(req.ssh, domain, store[domain]);
     res.json({ ok: true, message: `DNS zone ${domain} added successfully` });
@@ -105,6 +110,9 @@ router.put(
     const store = await readStore(req.ssh, 'dns', {});
     if (!store[domain]) throw new Error(`DNS zone ${domain} not found`);
     const { ip, tpl, soa, exp, ttl, dnssec } = req.body || {};
+    if (tpl && !ALLOWED_DNS_TEMPLATES.includes(tpl)) {
+      throw new Error(`Invalid DNS template: ${tpl}`);
+    }
     store[domain] = {
       ...store[domain],
       ...(ip ? { IP: ip } : {}),

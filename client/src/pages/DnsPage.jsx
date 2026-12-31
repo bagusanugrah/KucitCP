@@ -13,6 +13,7 @@ export default function DnsPage() {
   const { activeUser, capabilities } = useAuth();
   const toast = useToast();
   const [zones, setZones] = useState([]);
+  const [templates, setTemplates] = useState(['default', 'child-ns']);
   const [loading, setLoading] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
   const [editZone, setEditZone] = useState(null);
@@ -25,8 +26,14 @@ export default function DnsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get(`/api/dns?user=${encodeURIComponent(activeUser)}`);
+      const [res, tplRes] = await Promise.all([
+        api.get(`/api/dns?user=${encodeURIComponent(activeUser)}`),
+        api.get('/api/dns/templates').catch(() => ({ templates: ['default', 'child-ns'] })),
+      ]);
       setZones(res.zones || []);
+      if (Array.isArray(tplRes?.templates) && tplRes.templates.length > 0) {
+        setTemplates(tplRes.templates);
+      }
     } catch (err) {
       if (!err?.isDisconnect) toast.push({ type: 'error', title: 'Failed to load DNS zones', message: err.message });
     } finally {
@@ -117,7 +124,7 @@ export default function DnsPage() {
       <DataTable columns={columns} rows={zones} loading={loading} rowKey={(r) => r.domain} searchPlaceholder="Search DNS zones..." />
 
       {/* Add Zone */}
-      <AddZoneModal open={addOpen} onClose={() => setAddOpen(false)} user={activeUser} onSaved={load} />
+      <AddZoneModal open={addOpen} onClose={() => setAddOpen(false)} user={activeUser} templates={templates} onSaved={load} />
 
       {/* Edit Zone wrapped in STRICT ConfigLoader */}
       <Modal open={Boolean(editZone)} onClose={() => setEditZone(null)} title={`Edit DNS Zone: ${editZone}`} size="md">
@@ -130,6 +137,7 @@ export default function DnsPage() {
               <EditZoneForm
                 initial={res.zone}
                 user={activeUser}
+                templates={templates}
                 onDone={() => { setEditZone(null); load(); }}
                 onCancel={() => setEditZone(null)}
               />
@@ -205,20 +213,21 @@ export default function DnsPage() {
   );
 }
 
-function AddZoneModal({ open, onClose, user, onSaved }) {
+function AddZoneModal({ open, onClose, user, templates, onSaved }) {
   const toast = useToast();
   const [domain, setDomain] = useState('');
   const [ip, setIp] = useState('');
+  const [tpl, setTpl] = useState('default');
   const [ns, setNs] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
     const res = await toast.runTask({
       pending: `Creating DNS zone ${domain}...`,
-      task: () => api.post('/api/dns', { user, domain, ip, ns }),
+      task: () => api.post('/api/dns', { user, domain, ip, tpl, ns }),
     });
     if (res.ok) {
-      setDomain(''); setIp(''); setNs('');
+      setDomain(''); setIp(''); setTpl('default'); setNs('');
       onClose(); onSaved();
     }
   };
@@ -235,6 +244,14 @@ function AddZoneModal({ open, onClose, user, onSaved }) {
           <input required value={ip} onChange={(e) => setIp(e.target.value)} placeholder="103.xx.xx.xx" className="kucit-input font-mono" />
         </div>
         <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-[var(--text-muted)]">Template</label>
+          <select value={tpl} onChange={(e) => setTpl(e.target.value)} className="kucit-input font-mono cursor-pointer">
+            {(templates?.length ? templates : ['default', 'child-ns']).map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--text-muted)]">Nameservers (optional, comma-separated)</label>
           <input value={ns} onChange={(e) => setNs(e.target.value)} placeholder="ns1.example.com,ns2.example.com" className="kucit-input font-mono text-xs" />
         </div>
@@ -247,8 +264,9 @@ function AddZoneModal({ open, onClose, user, onSaved }) {
   );
 }
 
-function EditZoneForm({ initial, user, onDone, onCancel }) {
+function EditZoneForm({ initial, user, templates, onDone, onCancel }) {
   const toast = useToast();
+  const tplOptions = Array.from(new Set([...(templates?.length ? templates : ['default', 'child-ns']), initial.TPL || 'default']));
   const [form, setForm] = useState({
     ip: initial.IP || '',
     tpl: initial.TPL || 'default',
@@ -276,7 +294,11 @@ function EditZoneForm({ initial, user, onDone, onCancel }) {
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--text-muted)]">Template</label>
-          <input value={form.tpl} onChange={(e) => setForm({ ...form, tpl: e.target.value })} className="kucit-input font-mono" />
+          <select value={form.tpl} onChange={(e) => setForm({ ...form, tpl: e.target.value })} className="kucit-input font-mono cursor-pointer">
+            {tplOptions.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--text-muted)]">SOA</label>

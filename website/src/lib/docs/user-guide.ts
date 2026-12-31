@@ -259,6 +259,7 @@ export const USER_GUIDE_PAGES: DocPage[] = [
           'Click the {icon:Plus} **Add Zone** button in the top right.',
           'Enter the domain name in the **Domain** field (e.g. `example.com`).',
           'Enter the target server IPv4 address in the **IP Address** field.',
+          'Select a **Template** from the dropdown (`default` or `child-ns`, validated by `GET /api/dns/templates`).',
           'Optionally enter comma-separated **Nameservers** (defaults to `ns1.<domain>,ns2.<domain>`).',
           'Click **Save Zone**. KucitCP automatically seeds `@` (`A`), `www` (`A`), and `NS` records with TTL `14400`.',
         ],
@@ -297,7 +298,7 @@ export const USER_GUIDE_PAGES: DocPage[] = [
         headers: ['Field', 'Description'],
         rows: [
           ['**IP Address**', 'Primary IPv4 stored on the zone record.'],
-          ['**Template**', 'Zone template metadata (`default` or `child-ns`).'],
+          ['**Template**', 'Dropdown validated against `GET /api/dns/templates` (`default` or `child-ns`).'],
           ['**SOA**', 'Primary nameserver placed in the `SOA` record line (defaults to `ns1.<domain>`).'],
           ['**TTL**', 'Default `$TTL` in seconds written at the top of `/etc/bind/zones/db.<domain>` (default `14400`).'],
           ['**DNSSEC**', 'Toggle stored in `dns.json` metadata. Bind9 key signing (`dnssec-signzone`) is configured manually on the server if required.'],
