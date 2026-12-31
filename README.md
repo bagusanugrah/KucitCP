@@ -36,14 +36,14 @@ Named in memory of **Kucit** 🐈 (my cat who went missing and never came back).
 
 ### Full Server Management Suite
 - **Telemetry Dashboard** — Live CPU, RAM, Swap, Disk, Load Average, Uptime, kernel info, resource counters, and quick service controls.
-- **Web Domains & SSL** — Manage domains, aliases, Nginx/Apache templates, PHP-FPM versions, custom document roots, redirects, FastCGI cache, HTTP Auth, FTP users, Let's Encrypt & custom SSL certificates, access/error logs, and **Node.js / Python / Custom** app runtime deployment.
-- **DNS Zones & Records** — Manage zones, templates, SOA/TTL settings, DNSSEC, and `A` / `AAAA` / `CNAME` / `MX` / `TXT` / `NS` / `SRV` / `CAA` / `PTR` records.
-- **Mail Server & Accounts** — Mail domains, mailboxes, quotas, aliases, forwarding, catch-all, rate limits, AntiSpam/AntiVirus toggles, DKIM DNS records, and mail SSL.
-- **Databases** — Create, update, and delete **MariaDB/MySQL** and **PostgreSQL** databases, users, passwords, and ownership.
-- **Users, Packages & Keys** — Manage user accounts, resource quota packages, SSH `authorized_keys`, API access keys, suspend/unsuspend, and user audit logs.
-- **Cron Jobs** — Full CRUD with one-click schedule presets (every minute, 5 min, hourly, daily, weekly) and suspend/resume controls.
-- **Backups & Selective Restore** — Trigger backups, restore specific components (`web`, `dns`, `mail`, `db`, `cron`, `udir`), manage backup exclusions, and delete old archives.
-- **Firewall & Brute-Force Protection** — Manage firewall rules (`ufw`, `firewalld`, or `iptables` / panel engine), IPv4/IPv6 rules, and banned IPs.
+- **Web Domains & SSL** — Manage domains, aliases, real Nginx templates (`default` PHP-FPM, `no-php`, `wordpress` with uploads PHP block + cache bypass, `spa`, `proxy`), detected PHP-FPM sockets, custom docroots, redirects, Force HTTPS (`301` keeping `/.well-known/`), HSTS, FastCGI micro-cache (`kucit_fastcgi_<domain>.conf`), SHA-512 `.htpasswd` HTTP Basic Auth, auto-create DNS/Mail checkboxes, Let's Encrypt & custom SSL certificates, access/error logs, **Node.js / Python / Custom** `systemd` app runtimes, and full orphan cleanup on delete.
+- **DNS Zones & Records** — Manage Bind9 zones with all 6 templates (`default`, `default-nomail`, `child-ns` with auto `A` glue records, `gmail`, `office365`, `zoho`), expiration date, SOA/TTL settings, `named-checkzone` validation, `named.conf.local` cleanup on delete, zone/record suspend & unsuspend, and inline editing for `A` / `AAAA` / `CNAME` / `MX` / `TXT` / `NS` / `SRV` / `CAA` / `PTR` records.
+- **Mail Server & Accounts** — Live **Postfix + Dovecot + OpenDKIM** virtual Maildir stack (`/var/mail/vhosts/`, SHA-512-CRYPT `/etc/dovecot/users`, 2048-bit OpenDKIM keys, `mailq` viewer, suspend/unsuspend, aliases, forwarding, catch-all, rate limits), with graceful `mail.json` fallback when mail packages are absent.
+- **Databases** — Create, update, and delete **MariaDB/MySQL** and **PostgreSQL** databases securely over SSH `stdin`, with automatic exclusive DB user cleanup on delete.
+- **Users, Packages & Keys** — Manage real Linux user accounts (`usermod -L/-U`, `userdel -r`), enforced resource package quotas (`WEB_DOMAINS`, `DNS_DOMAINS`, `MAIL_DOMAINS`, `DATABASES`, `CRON_JOBS`, `BACKUPS`), SSH `authorized_keys`, API access keys, and audit logs (`/usr/local/kucit/data/logs.json`).
+- **Cron Jobs** — Full live `crontab` CRUD with one-click schedule presets (every minute, 5 min, hourly, daily, weekly).
+- **Backups & Selective Restore** — Live SQL dumps (`mysqldump`/`mariadb-dump`, `pg_dumpall`), `crontab -l`, real `--exclude=` filtering from `exclusions.json`, selective per-component restore (`web`, `dns`, `mail`, `db`, `cron`, `udir`), direct browser download, and delete.
+- **Firewall & Brute-Force Protection** — Real source IP/CIDR and comment support across `ufw`, `firewalld` (rich rules), and writable `iptables`; active SSH port `DROP` lockout guard; and Fail2ban IP bans/unbans.
 - **SFTP File Manager** — Browse directories, create folders, upload/download files, delete items, and edit text/config files directly inline.
 - **Server, Services & Config Editor** — Start/stop/restart daemons, manage network IPs, edit global server settings, edit raw configs (Nginx, Apache, PHP-FPM, MySQL/MariaDB, PostgreSQL, Bind9, Dovecot, OpenSSH) with automatic `.kucitbak` backup before writing, inspect system logs, and check package updates.
 - **Live SSH Terminal** — Built-in `xterm.js` WebSocket PTY terminal right inside KucitCP.
@@ -126,7 +126,8 @@ What `install.ps1` does automatically:
 | `kucitcp start` | Start the background service |
 | `kucitcp logs` | Tail live server logs |
 | `kucitcp url` | Print the configured URL |
-| `kucitcp uninstall` | Stop service and remove shortcuts/CLI (keeps source & saved profiles safe) |
+| `kucitcp uninstall` | Stop service and remove shortcuts/CLI (keeps source & `~/.kucitcp/` safe) |
+| `kucitcp uninstall --purge` | Full clean local uninstall including `~/.kucitcp/` (`profiles.enc`, `secret`, logs) |
 
 ### 4. Manual Development Setup
 
@@ -159,9 +160,32 @@ When connecting to a fresh Linux server, KucitCP automatically runs in **Native 
    ```
 4. Once finished, refresh or reconnect — KucitCP switches from **Native Linux** to **Kucit Engine**.
 
-> **Note:** `kucit-engine-install.sh` is idempotent (safe to re-run if interrupted) and automatically allows your active SSH port in UFW before configuring firewall rules. On 1 GB RAM servers, stop any unused services (such as Bind9 or PHP-FPM) under **Server & Config → Services**.
+> **Note:** `kucit-engine-install.sh` is idempotent (safe to re-run if interrupted) and pre-allows your active SSH port (from `/etc/ssh/sshd_config` and `/etc/ssh/sshd_config.d/*.conf`), `80/tcp`, `443/tcp`, and mail ports in UFW — without forcing `ufw enable` automatically so you never get locked out. Verify with `sudo ufw show added`, then run `sudo ufw enable` when ready.
 >
-> **v1.0.0 Scope:** Web/Nginx/SSL/Certbot, Node/Python/Custom `systemd` apps, Bind9 DNS zone files, MySQL/MariaDB & PostgreSQL, Linux users & SSH keys, Cron, Backups (`tar.gz`), Firewall & Fail2ban, SFTP File Manager, Raw Config Editor, Logs, Updates, and SSH Terminal execute directly on the VPS OS. Mail domains/accounts, quota packages, and API access keys are currently stored as metadata JSON under `/usr/local/kucit/data/`.
+> **v1.0.0 Scope:** Web/Nginx/SSL/Certbot/FastCGI/HTTP Auth, Node/Python/Custom `systemd` apps, Bind9 DNS (6 templates + `named-checkzone`), Postfix/Dovecot/OpenDKIM virtual mail (optional, graceful `mail.json` fallback), MySQL/MariaDB & PostgreSQL, Linux users & SSH keys, enforced package quotas (Web/DNS/Mail/DB/Cron/Backups), Cron, selective Backups (SQL/crontab dumps + exclusions + download), Firewall (`ufw`/`firewalld`/`iptables`) & Fail2ban, SFTP File Manager, Raw Config Editor, Logs, Updates, and SSH Terminal execute directly on the VPS OS. FTP (`vsftpd`), kernel disk/bandwidth quotas, and API key authentication are planned for `v1.1.0+`.
+
+### 6. Uninstalling Cleanly
+
+**Local machine (your laptop/desktop):**
+
+```bash
+# Linux / macOS (standalone script)
+bash uninstall.sh          # keeps ~/.kucitcp/ saved SSH profiles
+bash uninstall.sh --purge  # deletes ~/.kucitcp/ too
+
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -Purge
+```
+
+**Remote VPS (surgical — preserves Docker, `/var/www/*`, databases & OS packages):**
+
+Open `/terminal?mode=uninstall-engine` in KucitCP (or copy `engine/kucit-engine-uninstall.sh` onto the VPS) and run:
+
+```bash
+sudo bash /tmp/kucit-engine-uninstall.sh
+# Optional flags: --yes --purge-backups --purge-mail
+```
 
 ---
 
@@ -187,18 +211,23 @@ kucit-cp/
 │       ├── context/      # AuthContext, ToastContext, ThemeContext
 │       ├── lib/          # API client with auto-disconnect redirect
 │       └── pages/        # Login, Dashboard, Web, DNS, Mail, DB, Users, Cron, Backups, Firewall, Files, Server, Terminal
+├── engine/               # Pure native Linux VPS engine scripts
+│   ├── kucit-engine-install.sh
+│   └── kucit-engine-uninstall.sh # Surgical VPS uninstaller (preserves Docker & user data)
 ├── server/               # Node.js + Express 5 + WebSocket + ssh2 backend
 │   └── src/
-│       ├── adapters/     # Remote server capability detection
+│       ├── adapters/     # Capability detection, JSON store, quota enforcement
 │       ├── middleware/   # Session auth & disconnect error mapping
 │       ├── routes/       # REST API endpoints for every module
 │       ├── ssh/          # SSH2 session pool, keepalive, sudo+stdin handler, shell escaping
 │       ├── store/        # AES-256-GCM encrypted local profile store
-│       └── ws/           # Interactive SSH PTY WebSocket bridge
+│       └── ws/           # Interactive SSH PTY WebSocket bridge & script uploaders
+├── website/              # Official Next.js 15 docs & landing site (Vercel-ready)
 ├── install.sh            # Linux / macOS zero-config persistent installer
+├── uninstall.sh          # Linux / macOS standalone uninstaller (supports --purge)
 ├── install.ps1           # Windows zero-config persistent installer
 ├── install.bat           # Windows double-click wrapper
-└── uninstall.ps1         # Windows uninstaller
+└── uninstall.ps1         # Windows uninstaller (supports -Purge)
 ```
 
 ---
@@ -237,9 +266,10 @@ Contributions, bug reports, and feature ideas are warmly welcome!
 
 5. **Verify before opening a PR:**
    ```bash
-   bash -n install.sh
+   bash -n install.sh uninstall.sh engine/kucit-engine-install.sh engine/kucit-engine-uninstall.sh
    for f in server/src/*.js server/src/*/*.js; do node --check "$f" || exit 1; done
    npm run build
+   npm --prefix website run build
    ```
 
 6. **Commit & push**, then open a **Pull Request** describing:
