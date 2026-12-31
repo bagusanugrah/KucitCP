@@ -45,84 +45,86 @@
   }
 }
 
-.kucit-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
+@layer components {
+  .kucit-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
 
-.dark .kucit-card {
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-}
+  .dark .kucit-card {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
 
-.kucit-input {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-2);
-  color: var(--text-primary);
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
+  .kucit-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
 
-.kucit-input:focus {
-  border-color: #f97316;
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
-}
+  .kucit-input:focus {
+    border-color: #f97316;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+  }
 
-.kucit-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.75rem;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  color: #ffffff;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.6rem 1.1rem;
-  transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
-  cursor: pointer;
-}
+  .kucit-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.6rem 1.1rem;
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+    cursor: pointer;
+  }
 
-.kucit-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.07);
-  transform: translateY(-1px);
-}
+  .kucit-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
 
-.kucit-btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
+  .kucit-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 
-.kucit-btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--text-primary);
-  font-weight: 500;
-  font-size: 0.85rem;
-  padding: 0.55rem 0.95rem;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  cursor: pointer;
-}
+  .kucit-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--text-primary);
+    font-weight: 500;
+    font-size: 0.85rem;
+    padding: 0.55rem 0.95rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+  }
 
-.kucit-btn-ghost:hover:not(:disabled) {
-  background: var(--bg-surface-2);
-}
+  .kucit-btn-ghost:hover:not(:disabled) {
+    background: var(--bg-surface-2);
+  }
 
-.kucit-grid-bg {
-  background-image: linear-gradient(to right, rgba(249, 115, 22, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(249, 115, 22, 0.05) 1px, transparent 1px);
-  background-size: 40px 40px;
+  .kucit-grid-bg {
+    background-image: linear-gradient(to right, rgba(249, 115, 22, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(249, 115, 22, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
 }
 
 @keyframes shimmer {
