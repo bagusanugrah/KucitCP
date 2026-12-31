@@ -67,8 +67,10 @@ mkdir -p \
   "$KUCIT_DIR/bin" \
   "$KUCIT_DATA/backups" \
   "$KUCIT_DATA/ssl" \
+  "$KUCIT_DATA/htpasswd" \
   "$KUCIT_LOG" \
   /var/backups/kucitcp \
+  /var/cache/nginx/micro \
   /etc/bind/zones
 
 chmod 700 "$KUCIT_DATA"

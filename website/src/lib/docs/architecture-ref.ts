@@ -166,7 +166,7 @@ export const ARCH_REF_COMMUNITY_PAGES: DocPage[] = [
           ['`/api/auth`', '`POST /login`, `POST /logout`, `GET /session`, `GET /profiles`, `DELETE /profiles/:id`, `POST /engine-check`'],
           ['`/api/dashboard`', '`GET /overview`, `POST /notifications/:id/ack`'],
           ['`/api/web`', '`GET /`, `GET /meta`, `GET /:domain`, `POST /`, `PUT /:domain`, `DELETE /:domain`, `POST /:domain/ssl/letsencrypt`, `POST /:domain/ssl/custom`, `POST /:domain/quick-install`, `POST /:domain/suspend`, `POST /:domain/unsuspend`, `GET /:domain/logs`'],
-          ['`/api/dns`', '`GET /`, `GET /templates`, `GET /:domain`, `POST /`, `PUT /:domain`, `DELETE /:domain`, `GET/POST /:domain/records`, `DELETE /:domain/records/:id`'],
+          ['`/api/dns`', '`GET /`, `GET /templates`, `GET /:domain`, `POST /`, `PUT /:domain`, `POST /:domain/suspend`, `POST /:domain/unsuspend`, `DELETE /:domain`, `GET/POST /:domain/records`, `PUT /:domain/records/:id`, `POST /:domain/records/:id/suspend`, `POST /:domain/records/:id/unsuspend`, `DELETE /:domain/records/:id`'],
           ['`/api/mail`', '`GET /`, `GET /queue`, `POST /`, `GET/PUT/DELETE /:domain`, `GET/POST /:domain/accounts`, `DELETE /:domain/accounts/:account`, `GET /:domain/dkim`'],
           ['`/api/db`', '`GET /`, `GET /meta`, `POST /`, `GET/PUT/DELETE /:database`'],
           ['`/api/users`', '`GET /`, `GET /packages`, `GET /shells`, `POST /`, `GET/PUT/DELETE /:username`, `POST /:username/suspend`, `POST /:username/unsuspend`, `GET/POST/DELETE /:username/ssh-keys`, `GET/POST/DELETE /:username/access-keys`, `GET /:username/logs`, `POST /packages`, `DELETE /packages/:name`'],

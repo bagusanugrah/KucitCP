@@ -520,12 +520,12 @@ function EditWebForm({ initial, meta, user, onDone, onCancel }) {
           <input type="password" value={form.httpAuthPass} onChange={(e) => set('httpAuthPass', e.target.value)} className="kucit-input font-mono" />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--text-muted)]">Add FTP User (optional)</label>
-          <input value={form.ftpUser} onChange={(e) => set('ftpUser', e.target.value)} className="kucit-input font-mono" />
+          <label className="text-xs font-semibold text-[var(--text-muted)]">Add FTP User (optional — v1.1)</label>
+          <input disabled value={form.ftpUser} onChange={(e) => set('ftpUser', e.target.value)} placeholder="Use SFTP File Manager in v1.0" className="kucit-input font-mono opacity-55 cursor-not-allowed" />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--text-muted)]">FTP Password</label>
-          <input type="password" value={form.ftpPass} onChange={(e) => set('ftpPass', e.target.value)} className="kucit-input font-mono" />
+          <label className="text-xs font-semibold text-[var(--text-muted)]">FTP Password (v1.1)</label>
+          <input disabled type="password" value={form.ftpPass} onChange={(e) => set('ftpPass', e.target.value)} className="kucit-input font-mono opacity-55 cursor-not-allowed" />
         </div>
       </div>
 
