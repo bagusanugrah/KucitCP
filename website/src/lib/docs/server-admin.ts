@@ -76,6 +76,12 @@ active`,
         type: 'p',
         text: 'Return to {icon:LayoutDashboard} **Overview** and click {icon:RefreshCw} **Refresh Data** — the badge in the top header switches from `Native Linux` to `Kucit Engine`.',
       },
+      {
+        type: 'callout',
+        variant: 'tip',
+        title: 'Why is `ufw` still stopped after installation?',
+        text: 'Kucit Engine pre-allows your SSH port (from `/etc/ssh/sshd_config` and `/etc/ssh/sshd_config.d/*.conf`), `80/tcp`, and `443/tcp`, but intentionally leaves `ufw` disabled so you never get locked out of SSH. See [Enabling UFW safely](/docs/server-administration/firewall#enabling-ufw-safely) before turning it on.',
+      },
     ],
   },
   {
@@ -137,6 +143,50 @@ sudo certbot renew --dry-run`,
           ['`firewalld` (RHEL / Rocky / Alma)', 'Yes (`firewall-cmd --list-all`)', 'Yes (`--permanent --add-port` + `--reload`)'],
           ['`iptables` (fallback)', 'Yes (`iptables -L INPUT -n`)', 'Read-only in `v1.0.0` (manage via **SSH Terminal**)'],
         ],
+      },
+      { type: 'h2', id: 'enabling-ufw-safely', text: 'Enabling UFW safely on a fresh VPS' },
+      {
+        type: 'p',
+        text: 'On fresh Ubuntu/Debian servers, `ufw` is disabled (`stopped`) by default, and **Firewall Rules** shows `0` until it is enabled. Kucit Engine adds safe default rules (`<SSH_PORT>/tcp`, `80/tcp`, `443/tcp`) during setup but **intentionally does not run `ufw enable`** automatically so a non-standard SSH configuration (such as `systemd` `ssh.socket` overrides) can never lock you out.',
+      },
+      {
+        type: 'callout',
+        variant: 'warning',
+        title: 'Do not rely on the Play button to enable UFW',
+        text: 'Clicking {icon:Play} next to `ufw` in **System Services** only invokes `systemctl start ufw`, which does not change `ENABLED=no` in `/etc/ufw/ufw.conf`. Always verify your rules and run `sudo ufw enable` inside the **SSH Terminal** instead.',
+      },
+      { type: 'h3', id: 'ufw-step-1', text: '1. Verify your queued rules first' },
+      {
+        type: 'p',
+        text: 'Open {icon:Terminal} **SSH Terminal** and check every queued rule before turning the firewall on:',
+      },
+      {
+        type: 'code',
+        language: 'bash',
+        code: `sudo ufw show added`,
+      },
+      {
+        type: 'code',
+        output: true,
+        code: `Added user rules (see 'ufw status' for running firewall):
+ufw allow 24600/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp`,
+      },
+      {
+        type: 'p',
+        text: 'If your active SSH port is **missing**, add it immediately with `sudo ufw allow <PORT>/tcp` before continuing.',
+      },
+      { type: 'h3', id: 'ufw-step-2', text: '2. Enable UFW and confirm' },
+      {
+        type: 'code',
+        language: 'bash',
+        code: `sudo ufw enable
+sudo ufw status numbered`,
+      },
+      {
+        type: 'p',
+        text: 'Once enabled, **Firewall Rules** on {icon:LayoutDashboard} **Overview** and the {icon:Shield} **Firewall** table will display all active IPv4/IPv6 rules.',
       },
       { type: 'h2', id: 'adding-rule', text: 'Adding a firewall rule' },
       {

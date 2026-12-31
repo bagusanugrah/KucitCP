@@ -19,8 +19,10 @@ router.get(
       req.ssh,
       `for s in ${svcs.join(' ')}; do
         if systemctl list-unit-files "$s.service" >/dev/null 2>&1 || systemctl status "$s" >/dev/null 2>&1; then
-          st=$(systemctl is-active "$s" 2>/dev/null || echo inactive)
-          en=$(systemctl is-enabled "$s" 2>/dev/null || echo disabled)
+          st=$(systemctl is-active "$s" 2>/dev/null | head -n1)
+          [ -z "$st" ] && st=inactive
+          en=$(systemctl is-enabled "$s" 2>/dev/null | head -n1)
+          [ -z "$en" ] && en=disabled
           echo "$s|$st|$en"
         fi
       done`
@@ -28,7 +30,7 @@ router.get(
     const services = r.stdout
       .trim()
       .split('\n')
-      .filter(Boolean)
+      .filter((line) => line.includes('|'))
       .map((line) => {
         const [name, st, en] = line.split('|');
         return { name, system: name, state: st === 'active' ? 'running' : 'stopped', enabled: en, cpu: 0, mem: 0, uptime: st };
