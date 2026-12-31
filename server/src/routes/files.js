@@ -197,7 +197,12 @@ router.delete(
   '/delete',
   wrap(async (req, res) => {
     const target = cleanPath(req.query.path || req.body?.path);
-    if (target === '/' || target === '/etc' || target === '/usr' || target === '/var') {
+    const protectedDirs = new Set([
+      '/', '/etc', '/usr', '/var', '/root', '/home',
+      '/bin', '/sbin', '/lib', '/lib64', '/boot',
+      '/sys', '/proc', '/dev', '/usr/local/kucit',
+    ]);
+    if (protectedDirs.has(target)) {
       throw new Error('Deleting critical system directories is forbidden');
     }
     const r = await sshExec(req.ssh, `rm -rf ${shellQuote(target)}`, { useSudo: true });

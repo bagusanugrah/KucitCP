@@ -107,19 +107,21 @@ router.post(
     }
     const safeDb = database.replace(/[^a-zA-Z0-9_]/g, '');
     const safeUser = dbuser.replace(/[^a-zA-Z0-9_]/g, '');
+    const safeCharset = String(charset || 'utf8mb4').replace(/[^a-zA-Z0-9_]/g, '') || 'utf8mb4';
+    const safeHost = host === '%' ? '%' : host.replace(/[^a-zA-Z0-9._-]/g, '') || 'localhost';
     if (!safeDb || !safeUser) throw new Error('Database/user names may only contain letters, numbers, and underscores');
 
     if (type === 'pgsql') {
       const sql = `CREATE USER "${safeUser}" WITH PASSWORD '${dbpass.replace(/'/g, "''")}'; CREATE DATABASE "${safeDb}" OWNER "${safeUser}";`;
       await mustExec(req.ssh, `su - postgres -c psql`, { useSudo: true, stdinData: sql + '\n' }, 'Failed to create PostgreSQL database');
     } else {
-      const sql = `CREATE DATABASE \`${safeDb}\` CHARACTER SET ${charset}; CREATE USER IF NOT EXISTS '${safeUser}'@'${host}' IDENTIFIED BY '${dbpass.replace(/'/g, "\\'")}'; GRANT ALL PRIVILEGES ON \`${safeDb}\`.* TO '${safeUser}'@'${host}'; FLUSH PRIVILEGES;`;
+      const sql = `CREATE DATABASE \`${safeDb}\` CHARACTER SET ${safeCharset}; CREATE USER IF NOT EXISTS '${safeUser}'@'${safeHost}' IDENTIFIED BY '${dbpass.replace(/'/g, "\\'")}'; GRANT ALL PRIVILEGES ON \`${safeDb}\`.* TO '${safeUser}'@'${safeHost}'; FLUSH PRIVILEGES;`;
       await mustExec(req.ssh, `mysql`, { useSudo: true, stdinData: sql + '\n' }, 'Failed to create MySQL database');
     }
     const caps = await detectCapabilities(req.ssh);
     if (caps.hasEngine) {
       const meta = await readStore(req.ssh, 'db', {});
-      meta[safeDb] = { DBUSER: safeUser, HOST: host, TYPE: type, CHARSET: charset, ...nowStamp() };
+      meta[safeDb] = { DBUSER: safeUser, HOST: safeHost, TYPE: type, CHARSET: safeCharset, ...nowStamp() };
       await writeStore(req.ssh, 'db', meta);
     }
     res.json({ ok: true, message: `Database ${safeDb} created successfully` });
@@ -154,12 +156,22 @@ router.delete(
   '/:database',
   wrap(async (req, res) => {
     const safeDb = req.params.database.replace(/[^a-zA-Z0-9_]/g, '');
+    if (!safeDb) throw new Error('Invalid database name');
     const caps = await detectCapabilities(req.ssh);
     const meta = caps.hasEngine ? await readStore(req.ssh, 'db', {}) : {};
-    if (meta[safeDb]?.TYPE === 'pgsql') {
-      await mustExec(req.ssh, `su - postgres -c psql`, { useSudo: true, stdinData: `DROP DATABASE IF EXISTS "${safeDb}";\n` }, 'Failed to delete PostgreSQL database');
+    const entry = meta[safeDb];
+    const dbUser = entry?.DBUSER ? entry.DBUSER.replace(/[^a-zA-Z0-9_]/g, '') : '';
+    const dbHost = entry?.HOST === '%' ? '%' : String(entry?.HOST || 'localhost').replace(/[^a-zA-Z0-9._-]/g, '') || 'localhost';
+    const userShared = dbUser
+      ? Object.entries(meta).some(([k, v]) => k !== safeDb && v?.DBUSER === entry.DBUSER && (v?.TYPE || 'mysql') === (entry?.TYPE || 'mysql'))
+      : true;
+
+    if (entry?.TYPE === 'pgsql') {
+      const dropUser = dbUser && dbUser !== 'postgres' && !userShared ? `DROP ROLE IF EXISTS "${dbUser}";\n` : '';
+      await mustExec(req.ssh, `su - postgres -c psql`, { useSudo: true, stdinData: `DROP DATABASE IF EXISTS "${safeDb}";\n${dropUser}` }, 'Failed to delete PostgreSQL database');
     } else {
-      await mustExec(req.ssh, `mysql -e ${shellQuote(`DROP DATABASE IF EXISTS \`${safeDb}\`;`)}`, { useSudo: true }, 'Failed to delete database');
+      const dropUser = dbUser && dbUser !== 'root' && !userShared ? `DROP USER IF EXISTS '${dbUser}'@'${dbHost}'; FLUSH PRIVILEGES;\n` : '';
+      await mustExec(req.ssh, `mysql`, { useSudo: true, stdinData: `DROP DATABASE IF EXISTS \`${safeDb}\`;\n${dropUser}` }, 'Failed to delete database');
     }
     if (caps.hasEngine) {
       delete meta[safeDb];

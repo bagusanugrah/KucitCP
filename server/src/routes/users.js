@@ -188,6 +188,15 @@ router.delete(
       const users = await readStore(req.ssh, 'users', {});
       delete users[username];
       await writeStore(req.ssh, 'users', users);
+      const accessKeys = await readStore(req.ssh, 'access-keys', {});
+      let changedKeys = false;
+      for (const [id, k] of Object.entries(accessKeys || {})) {
+        if (k?.USER === username) {
+          delete accessKeys[id];
+          changedKeys = true;
+        }
+      }
+      if (changedKeys) await writeStore(req.ssh, 'access-keys', accessKeys);
       await appendLog(req.ssh, req.ssh.username, `Deleted user ${username}`);
     }
     res.json({ ok: true, message: `User ${username} deleted successfully` });

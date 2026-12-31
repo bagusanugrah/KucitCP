@@ -127,7 +127,12 @@ router.delete(
     const store = await readStore(req.ssh, 'dns', {});
     delete store[domain];
     await writeStore(req.ssh, 'dns', store);
-    await sshExec(req.ssh, `rm -f ${shellQuote(`/etc/bind/zones/db.${domain}`)}`, { useSudo: true });
+    const escapedDomain = domain.replace(/\./g, '\\.');
+    await sshExec(
+      req.ssh,
+      `rm -f ${shellQuote(`/etc/bind/zones/db.${domain}`)} && ( [ -f /etc/bind/named.conf.local ] && sed -i ${shellQuote(`/^zone "${escapedDomain}" {/d`)} /etc/bind/named.conf.local || true ) && (rndc reload 2>/dev/null || systemctl reload bind9 2>/dev/null || systemctl reload named 2>/dev/null || true)`,
+      { useSudo: true }
+    );
     res.json({ ok: true, message: `DNS zone ${domain} deleted` });
   })
 );

@@ -146,14 +146,28 @@ router.get(
       req.ssh,
       `
       U=$(awk -F: '$3>=1000 && $3<65534{c++} END{print c+0}' /etc/passwd)
-      W=$(ls /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/apache2/sites-enabled /etc/httpd/conf.d 2>/dev/null | grep -v '^$' | wc -l)
-      C=$(crontab -l 2>/dev/null | grep -v '^#' | grep -v '^$' | wc -l)
+      W=$(
+        for f in /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf /etc/apache2/sites-enabled/*.conf /etc/httpd/conf.d/*.conf; do
+          [ -f "$f" ] || continue
+          srv=$(grep -m1 -E 'server_name|ServerName' "$f" 2>/dev/null | sed -E 's/.*(server_name|ServerName)[[:space:]]+//; s/;.*//' | awk '{print $1}')
+          [ -n "$srv" ] && [ "$srv" != "_" ] && echo "$srv"
+        done | sort -u | wc -l
+      )
+      C=$(crontab -l 2>/dev/null | grep -Ev '^[[:space:]]*(#|$)' | wc -l)
       B=$(ls /var/backups/kucitcp/*.tar.gz 2>/dev/null | wc -l)
-      echo "$U|$W|$C|$B"
+      F=0
+      if command -v ufw >/dev/null 2>&1; then
+        F=$(ufw status numbered 2>/dev/null | grep -cE '^[[:space:]]*\\[[[:space:]]*[0-9]+\\]' || true)
+      elif command -v firewall-cmd >/dev/null 2>&1; then
+        F=$(firewall-cmd --list-all 2>/dev/null | awk '/ports:|services:/{for(i=2;i<=NF;i++) c++} END{print c+0}')
+      elif command -v iptables >/dev/null 2>&1; then
+        F=$(iptables -L INPUT -n --line-numbers 2>/dev/null | tail -n +3 | grep -cv '^$' || true)
+      fi
+      echo "$U|$W|$C|$B|\${F:-0}"
       `,
-      { timeoutMs: 8000 }
-    ).catch(() => ({ stdout: '0|0|0|0' }));
-    const [u, w, c, b] = liveCounts.stdout.trim().split('|').map(Number);
+      { timeoutMs: 8000, useSudo: true }
+    ).catch(() => ({ stdout: '0|0|0|0|0' }));
+    const [u, w, c, b, f] = liveCounts.stdout.trim().split('|').map(Number);
     if (!caps.hasEngine) {
       counts.users = u || 0;
       counts.webDomains = w || 0;
@@ -163,6 +177,7 @@ router.get(
     }
     counts.cronJobs = c || 0;
     counts.backups = b || 0;
+    counts.firewallRules = f || 0;
 
     res.json({
       capabilities: caps,

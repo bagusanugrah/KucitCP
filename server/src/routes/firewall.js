@@ -165,6 +165,9 @@ router.delete(
     if (caps.hasUfw) {
       await sshExec(req.ssh, `ufw delete deny from ${shellQuote(ip)}`, { useSudo: true });
     }
+    if (caps.hasIptables) {
+      await sshExec(req.ssh, `iptables -D INPUT -s ${shellQuote(ip)} -j DROP 2>/dev/null || true`, { useSudo: true });
+    }
     const store = await readStore(req.ssh, 'firewall', { bans: {} });
     delete (store.bans || {})[ip];
     await writeStore(req.ssh, 'firewall', store);

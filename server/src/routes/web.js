@@ -315,15 +315,31 @@ router.delete(
   '/:domain',
   wrap(async (req, res) => {
     const domain = safeDomain(req.params.domain);
+    const unitName = `kucit-app-${domain.replace(/[^a-z0-9-]/g, '-')}.service`;
+    const sslDir = `/usr/local/kucit/data/ssl/${domain}`;
     await mustExec(
       req.ssh,
       `rm -f ${shellQuote(`/etc/nginx/sites-enabled/${domain}`)} ${shellQuote(`/etc/nginx/sites-available/${domain}`)} && nginx -t && systemctl reload nginx`,
       { useSudo: true },
       'Failed to delete Nginx vhost'
     );
-    const store = await readStore(req.ssh, 'web', {});
-    delete store[domain];
-    await writeStore(req.ssh, 'web', store);
+    await sshExec(
+      req.ssh,
+      `if [ -f ${shellQuote(`/etc/systemd/system/${unitName}`)} ]; then systemctl disable --now ${shellQuote(unitName)} 2>/dev/null || true; rm -f ${shellQuote(`/etc/systemd/system/${unitName}`)}; systemctl daemon-reload 2>/dev/null || true; fi; rm -rf ${shellQuote(sslDir)}`,
+      { useSudo: true }
+    );
+    const caps = await detectCapabilities(req.ssh);
+    if (caps.hasEngine) {
+      const store = await readStore(req.ssh, 'web', {});
+      delete store[domain];
+      await writeStore(req.ssh, 'web', store);
+      const apps = await readStore(req.ssh, 'apps', {});
+      if (apps[domain]) {
+        delete apps[domain];
+        await writeStore(req.ssh, 'apps', apps);
+      }
+      await appendLog(req.ssh, req.ssh.username, `Deleted web domain ${domain}`);
+    }
     res.json({ ok: true, message: `Domain ${domain} deleted successfully` });
   })
 );

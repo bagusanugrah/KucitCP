@@ -308,8 +308,7 @@ export const USER_GUIDE_PAGES: DocPage[] = [
         type: 'ordered',
         items: [
           'Click the {icon:Trash2} icon on the right side of the zone row.',
-          'Confirm by clicking **Delete Zone** in the warning dialog. KucitCP removes the zone from `dns.json` and deletes `/etc/bind/zones/db.<domain>`.',
-          'If you want Bind9 to stop loading the zone entirely, also remove the matching `zone "<domain>" { ... };` line from `/etc/bind/named.conf.local` and run `sudo rndc reload`.',
+          'Confirm by clicking **Delete Zone** in the warning dialog. KucitCP removes the zone from `dns.json`, deletes `/etc/bind/zones/db.<domain>`, removes the matching `zone "<domain>" { ... };` line from `/etc/bind/named.conf.local`, and reloads Bind9 (`rndc reload`).',
         ],
       },
       { type: 'h2', id: 'verifying-bind9', text: 'Verifying your zone file on the server' },
