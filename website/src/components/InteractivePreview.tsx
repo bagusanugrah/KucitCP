@@ -8,16 +8,22 @@ import {
   Clock,
   Cpu,
   Database,
+  Edit3,
+  FileText,
   FolderOpen,
   Globe,
   HardDrive,
   LayoutGrid,
   Loader2,
+  Lock,
   LogOut,
   Mail,
   Network,
   PanelLeftClose,
+  PauseCircle,
+  Plus,
   RefreshCw,
+  Rocket,
   RotateCw,
   Search,
   Server,
@@ -26,6 +32,7 @@ import {
   Square,
   Sun,
   Terminal,
+  Trash2,
   Users,
   AlertOctagon,
 } from 'lucide-react';
@@ -335,27 +342,100 @@ export function InteractivePreview() {
 
             {tab === 'web' && (
               <div className="space-y-4 text-left">
-                <div className="text-base font-bold">Web Domains &amp; SSL</div>
-                <div className="space-y-2">
-                  {[
-                    { d: 'api.example.com', ssl: "Let's Encrypt", tpl: 'node 22 runtime', ip: '198.51.100.42' },
-                    { d: 'shop.example.com', ssl: "Let's Encrypt", tpl: 'PHP-8.3 · FastCGI', ip: '198.51.100.42' },
-                    { d: 'docs.example.com', ssl: 'Force HTTPS + HSTS', tpl: 'nginx spa', ip: '198.51.100.42' },
-                  ].map((r) => (
-                    <div key={r.d} className="rounded-xl bg-[#111216] border border-white/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="font-mono text-sm font-semibold">{r.d}</div>
-                        <div className="text-[11px] font-mono text-zinc-500">{r.ip} · {r.tpl}</div>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                        ● {r.ssl}
-                      </span>
+                {/* Page header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-copper-400 shrink-0" />
+                      Web Domains &amp; SSL
                     </div>
-                  ))}
+                    <div className="text-[10px] text-zinc-500 mt-0.5 truncate">
+                      Manage domains, aliases, Nginx/Apache templates, PHP-FPM, Let&apos;s Encrypt, redirects, FastCGI &amp; app runtimes.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[10px] font-semibold text-zinc-200">
+                      <RefreshCw className="w-3 h-3" /> Refresh
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-copper-500 to-orange-500 text-[10px] font-semibold text-white shadow">
+                      <Plus className="w-3 h-3" /> Add Domain
+                    </span>
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-2 text-xs text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  Saved api.example.com in background — zero page reload!
+
+                {/* DataTable card */}
+                <div className="rounded-xl bg-[#111216] border border-white/[0.07] overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-white/[0.06]">
+                    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.07] text-[10px] text-zinc-500 w-56 max-w-full">
+                      <Search className="w-3 h-3 shrink-0" />
+                      <span className="truncate">Search domains...</span>
+                    </div>
+                    <span className="text-[10px] text-zinc-500 shrink-0">3 items</span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-white/[0.06] text-[9px] uppercase tracking-wider text-zinc-500">
+                          <th className="py-2.5 px-3.5 font-semibold">Domain</th>
+                          <th className="py-2.5 px-3 font-semibold">IP</th>
+                          <th className="py-2.5 px-3 font-semibold">SSL</th>
+                          <th className="py-2.5 px-3 font-semibold">Template / PHP</th>
+                          <th className="py-2.5 px-3 font-semibold">Status</th>
+                          <th className="py-2.5 px-3.5 font-semibold text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.05] text-[11px]">
+                        {[
+                          { d: 'api.example.com', ip: '198.51.100.42', ssl: "Let's Encrypt", sslOn: true, tpl: 'proxy', php: 'node 22' },
+                          { d: 'shop.example.com', ip: '198.51.100.42', ssl: "Let's Encrypt", sslOn: true, tpl: 'wordpress', php: 'PHP-8.3' },
+                          { d: 'docs.example.com', ip: '198.51.100.42', ssl: 'No SSL', sslOn: false, tpl: 'default', php: 'default' },
+                        ].map((r) => (
+                          <tr key={r.d} className="hover:bg-white/[0.02] transition-colors">
+                            <td className="py-3 px-3.5 whitespace-nowrap">
+                              <div className="font-mono font-semibold text-zinc-100">{r.d}</div>
+                              <div className="font-mono text-[9px] text-zinc-500">/var/www/{r.d}</div>
+                            </td>
+                            <td className="py-3 px-3 font-mono text-[10px] text-zinc-300 whitespace-nowrap">{r.ip}</td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              {r.sslOn ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+                                  <span className="w-1 h-1 rounded-full bg-emerald-400" />
+                                  {r.ssl}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                                  <span className="w-1 h-1 rounded-full bg-zinc-400" />
+                                  No SSL
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 font-mono whitespace-nowrap">
+                              <div className="text-[10px] text-zinc-200">{r.tpl}</div>
+                              <div className="text-[9px] text-zinc-500">{r.php}</div>
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/20">
+                                <span className="w-1 h-1 rounded-full bg-cyan-400" />
+                                Active
+                              </span>
+                            </td>
+                            <td className="py-3 px-3.5 whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-2 text-zinc-400">
+                                <Edit3 className="w-3 h-3" />
+                                <Rocket className="w-3 h-3" />
+                                <Lock className="w-3 h-3" />
+                                <PauseCircle className="w-3 h-3" />
+                                <Shield className="w-3 h-3" />
+                                <FileText className="w-3 h-3" />
+                                <Trash2 className="w-3 h-3" />
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             )}
