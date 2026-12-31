@@ -82,6 +82,27 @@ active`,
         title: 'Why is `ufw` still stopped after installation?',
         text: 'Kucit Engine pre-allows your SSH port (from `/etc/ssh/sshd_config` and `/etc/ssh/sshd_config.d/*.conf`), `80/tcp`, and `443/tcp`, but intentionally leaves `ufw` disabled so you never get locked out of SSH. See [Enabling UFW safely](/docs/server-administration/firewall#enabling-ufw-safely) before turning it on.',
       },
+      { type: 'h2', id: 'uninstalling-engine', text: 'Removing Kucit Engine cleanly (without wiping your VPS)' },
+      {
+        type: 'p',
+        text: 'If you already run Docker, custom databases, or other apps on the VPS, do **not** reinstall the OS just to remove Kucit Engine. Use the bundled surgical uninstaller — either by visiting `/terminal?mode=uninstall-engine` in KucitCP or downloading `engine/kucit-engine-uninstall.sh` onto the VPS over SSH:',
+      },
+      {
+        type: 'code',
+        language: 'bash',
+        code: `# Safe interactive removal (keeps Docker, /var/www/*, databases, backups & OS packages)
+sudo bash /tmp/kucit-engine-uninstall.sh
+
+# Optional flags:
+sudo bash /tmp/kucit-engine-uninstall.sh --yes --purge-backups --purge-mail`,
+      },
+      {
+        type: 'list',
+        items: [
+          '**Removed:** `/usr/local/kucit`, `/var/log/kucit`, `kucit-app-*.service` units, Nginx vhosts bearing the `# KucitCP managed vhost for` header, `kucit_fastcgi_*.conf`, Bind9 zones listed in `dns.json`, and `/etc/dovecot/conf.d/99-kucit-vmail.conf`.',
+          '**Preserved:** Docker containers/volumes, `/var/www/*`, MariaDB/PostgreSQL databases, unrelated Nginx/Bind9 configs, OS packages, and `/var/backups/kucitcp/` (unless `--purge-backups` is passed).',
+        ],
+      },
     ],
   },
   {

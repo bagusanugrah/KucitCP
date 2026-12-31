@@ -6,6 +6,7 @@ import { getSession, mustExec } from '../ssh/pool.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ENGINE_SCRIPT = path.resolve(__dirname, '../../../engine/kucit-engine-install.sh');
+const ENGINE_UNINSTALL_SCRIPT = path.resolve(__dirname, '../../../engine/kucit-engine-uninstall.sh');
 
 export function attachTerminalWs(server) {
   const wss = new WebSocketServer({ server, path: '/ws/terminal' });
@@ -47,6 +48,22 @@ export function attachTerminalWs(server) {
         }
       }
 
+      if (mode === 'uninstall-engine') {
+        try {
+          if (fs.existsSync(ENGINE_UNINSTALL_SCRIPT)) {
+            const scriptBody = fs.readFileSync(ENGINE_UNINSTALL_SCRIPT, 'utf8');
+            await mustExec(
+              session,
+              'tee /tmp/kucit-engine-uninstall.sh > /dev/null && chmod +x /tmp/kucit-engine-uninstall.sh',
+              { useSudo: false, stdinData: scriptBody },
+              'Failed to upload Kucit Engine uninstaller'
+            );
+          }
+        } catch (err) {
+          sendRaw('error', err.message);
+        }
+      }
+
       session.client.shell(
         { term: 'xterm-256color', cols: 120, rows: 32 },
         (err, stream) => {
@@ -68,6 +85,10 @@ export function attachTerminalWs(server) {
           if (mode === 'install-engine') {
             stream.write(
               'clear\necho "=== KucitCP: Pure Kucit Engine Installer Ready ==="\necho "File: /tmp/kucit-engine-install.sh"\necho "Run : sudo bash /tmp/kucit-engine-install.sh"\necho ""\n'
+            );
+          } else if (mode === 'uninstall-engine') {
+            stream.write(
+              'clear\necho "=== KucitCP: Surgical Kucit Engine Uninstaller Ready ==="\necho "File: /tmp/kucit-engine-uninstall.sh"\necho "Run : sudo bash /tmp/kucit-engine-uninstall.sh"\necho ""\n'
             );
           }
         }

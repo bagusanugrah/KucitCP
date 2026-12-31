@@ -93,7 +93,8 @@ export const ARCH_REF_COMMUNITY_PAGES: DocPage[] = [
 ├─ install.ps1 / install.bat  # Windows 10/11 installer
 ├─ uninstall.ps1              # Windows clean uninstaller (supports -Purge)
 ├─ engine/
-│  └─ kucit-engine-install.sh # Pure native Linux server stack (/usr/local/kucit)
+│  ├─ kucit-engine-install.sh   # Pure native Linux server stack (/usr/local/kucit)
+│  └─ kucit-engine-uninstall.sh # Surgical VPS uninstaller (preserves Docker & user data)
 ├─ server/src/
 │  ├─ index.js                # Express + WebSocket bootstrap (127.0.0.1:47831)
 │  ├─ ssh/pool.js             # ssh2 connection pool, keepalive, mustExec, safe sudo -S
