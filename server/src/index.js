@@ -32,7 +32,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     name: 'KucitCP',
-    version: '1.0.1',
+    version: '1.0.2',
     port: PORT,
     uptime: process.uptime(),
   });

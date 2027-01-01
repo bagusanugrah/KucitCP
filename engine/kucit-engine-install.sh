@@ -12,7 +12,7 @@ trap 'echo "❌ Kucit Engine installer failed at line $LINENO: $BASH_COMMAND" >&
 KUCIT_DIR="/usr/local/kucit"
 KUCIT_DATA="$KUCIT_DIR/data"
 KUCIT_LOG="/var/log/kucit"
-KUCIT_VERSION="1.0.1"
+KUCIT_VERSION="1.0.2"
 
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "❌ Please run this script as root or with sudo."

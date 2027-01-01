@@ -18,6 +18,24 @@ export default function ChangelogPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--border)]">
           <div className="flex items-center gap-3">
             <span className="px-3 py-1 rounded-full bg-copper-500/15 text-copper-400 font-mono text-xs font-bold">
+              v1.0.2
+            </span>
+            <h2 className="text-xl font-bold">Patch Release — SSH Session Resilience</h2>
+          </div>
+          <span className="text-xs font-mono text-[var(--muted)]">January 2027</span>
+        </div>
+
+        <ul className="space-y-2 text-xs text-[var(--muted)]">
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Tolerant SSH heartbeat:</strong> raised <code>sshPing()</code> timeout from <code>7s</code> to <code>15s</code> and now requires 2 consecutive failed pings before disconnecting, preventing false logouts on busy or low-RAM VPS servers.</span></li>
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Transient channel throttling fix:</strong> OpenSSH <code>Channel open failure</code> errors no longer tear down the entire SSH session or trigger misleading <code>SSH_DISCONNECTED</code> redirects.</span></li>
+          <li className="flex gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" /><span><strong>Cleaner post-login flow:</strong> skips redundant ping and capability scan within 8 seconds of login to avoid immediate channel bursts on Overview load.</span></li>
+        </ul>
+      </div>
+
+      <div className="site-card p-6 sm:p-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--border)]">
+          <div className="flex items-center gap-3">
+            <span className="px-3 py-1 rounded-full bg-copper-500/15 text-copper-400 font-mono text-xs font-bold">
               v1.0.1
             </span>
             <h2 className="text-xl font-bold">Patch Release — Real-World VPS Fixes &amp; Docs Preview</h2>
