@@ -11,6 +11,14 @@
     <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-f97316" alt="Cross-platform" />
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="GPL-3.0 License" />
   </p>
+
+  <br />
+
+  <p>
+    <a href="https://anugrah-dev.web.id/support" target="_blank" rel="noopener noreferrer">
+      <img src="https://anugrah-dev.web.id/f/514e60be" alt="Support Me" width="210" />
+    </a>
+  </p>
 </div>
 
 ---
